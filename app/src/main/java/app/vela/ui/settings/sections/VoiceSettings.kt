@@ -18,7 +18,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -31,7 +30,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.vela.R
-import app.vela.core.voice.VoiceEngine
 import app.vela.ui.map.MapViewModel
 import app.vela.ui.settings.CollapsibleSectionTitle
 import app.vela.ui.settings.GroupDivider
@@ -44,10 +42,8 @@ import app.vela.ui.settings.settingsAnchor
 import app.vela.ui.dpadFieldEscape // D-pad-only operation (docs/dpad.md)
 import app.vela.ui.dpadHighlight
 import app.vela.ui.dpadRowSibling
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
-/** Voice sub-screen: TTS engine list, the Piper voice library, and the advanced voice options. */
+/** Voice sub-screen: Persian Piper speech controls and the voice library. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun VoiceSettingsScreen(vm: MapViewModel, onBack: () -> Unit, openLibrary: Boolean = false) {
@@ -151,43 +147,18 @@ internal fun VoiceSettingsScreen(vm: MapViewModel, onBack: () -> Unit, openLibra
                 Spacer(Modifier.height(10.dp))
             }
         }
-        // Enumerate TTS engines OFF the main thread. PackageManager.queryIntentServices + the
-        // per-engine loadLabel is a binder IPC that took >5 s on the flip phone and ANR'd the UI
-        // when run in composition (input-dispatch timeout). Load async (cached in VoiceGuide);
-        // render nothing until ready so there's no flash of the "no engines" hint.
-        val engines by produceState<List<VoiceEngine>?>(null, state.voiceDownloadingId) {
-            value = withContext(Dispatchers.IO) { vm.voiceEngines() }
-        }
-        val engineList = engines
-        if (engineList == null) {
-            // still loading - render nothing
-        } else if (engineList.isEmpty()) {
-            Hint(stringResource(R.string.settings_voice_none_hint))
-        } else {
-            SettingsGroup {
-            engineList.forEachIndexed { i, e ->
-                if (i > 0) GroupDivider()
-                SelectableRow(
-                    label = e.label,
-                    selected = state.selectedEngine?.packageName == e.packageName,
-                    onClick = { vm.setVoiceEngine(e) },
-                )
-            }
-            GroupDivider()
-            Spacer(Modifier.height(6.dp))
-            // FlowRow, not Row: a long translated label ("System voice settings") squeezed into a
-            // Row wraps INSIDE the button into a tall two-line pill (user screenshot). In a FlowRow
-            // the whole pill moves to the next line instead - the VelaDialog button pattern.
+        SettingsGroup {
             androidx.compose.foundation.layout.FlowRow(
                 Modifier.padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                // D-pad L/R across the pair (issue #24 - Test voice unreachable). See dpadRowSibling.
-                val voiceTestFocus = remember { List(1) { FocusRequester() } }
-                FilledTonalButton(modifier = Modifier.dpadRowSibling(voiceTestFocus, 0), onClick = { vm.testVoice() }) { Text(stringResource(R.string.settings_voice_test), maxLines = 1) }
+                FilledTonalButton(
+                    onClick = { vm.testVoice() },
+                    modifier = Modifier.dpadHighlight(androidx.compose.foundation.shape.CircleShape),
+                ) { Text(stringResource(R.string.settings_voice_test), maxLines = 1) }
             }
-            Hint(stringResource(R.string.settings_voice_test_hint))            }
             Hint(stringResource(R.string.settings_voice_test_hint))
+        }
             // Guidance volume is applied directly to Piper's synthesized PCM.
             // Beside Test voice, not under Advanced: a voice that is too quiet is the first thing
             // someone comes here for, and the tiers sat below the fold in a collapsed section.
@@ -230,7 +201,7 @@ internal fun VoiceSettingsScreen(vm: MapViewModel, onBack: () -> Unit, openLibra
         ) { voiceLibExpanded = !voiceLibExpanded }
         if (voiceLibExpanded) VoiceLibrary(vm, state)
 
-        if (engineList?.isNotEmpty() == true) {
+        if (state.installedVoiceIds.isNotEmpty()) {
             // Speed + the niche bits (playground, the multi-speaker variant picker) - most people never
             // touch these, so tuck them behind a collapsible header (collapsed by default).
             var voiceAdvExpanded by remember { mutableStateOf(false) }

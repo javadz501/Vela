@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
+import android.os.SystemClock
 import androidx.core.content.getSystemService
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -38,6 +39,7 @@ class VoiceGuide @Inject constructor(
     var onMuted: ((String) -> Unit)? = null
     var onPromptAlert: (() -> Unit)? = null
     @Volatile var roadNameLatin: Map<String, String> = emptyMap()
+    @Volatile private var openerToken = 0
 
     fun setVolume(v: Float) { volume = v.coerceIn(0.2f, 3.0f) }
     fun setRate(rate: Float) { speechRate = rate.coerceIn(0.5f, 2.0f) }
@@ -48,9 +50,6 @@ class VoiceGuide @Inject constructor(
         working = VelaPiper.isReady(context) && synth != null
         if (synth != null && VelaPiper.isReady(context)) synth.warmUp()
     }
-
-    fun availableEngines(): List<VoiceEngine> =
-        if (VelaPiper.isReady(context)) listOf(VoiceEngine(VelaPiper.ENGINE_ID, VelaPiper.LABEL)) else emptyList()
 
     fun test() = speak(NavStringsRegistry.spoken().voiceTest(), interrupt = true, ignoreMute = true)
     fun reroutingChime() = chime(listOf(659.25 to 140, 440.0 to 190))
@@ -168,11 +167,12 @@ class VoiceGuide @Inject constructor(
             langUnavailable?.invoke("fa")
             return
         }
+        runCatching { if (android.util.Log.isLoggable("VelaSpeak", android.util.Log.DEBUG)) android.util.Log.d("VelaSpeak", text) }
         runCatching { onSpoken?.invoke(text) }
         runCatching { onPromptAlert?.invoke() }
         if (interrupt) speechToken += 1
         val token = speechToken
-        val spoken = NavStringsRegistry.spoken().expandForSpeech(text)
+        val spoken = NavStringsRegistry.spoken().expandForSpeech(SpokenScript.forVoice(text, "fa", roadNameLatin))
         val fresh = acquireFocus()
         afterFocusLead(fresh) {
             if (token == speechToken) {
@@ -190,12 +190,28 @@ class VoiceGuide @Inject constructor(
             onDone()
             return
         }
-        synth.prepare(NavStringsRegistry.spoken().expandForSpeech(text), onDone)
+        synth.prepare(NavStringsRegistry.spoken().expandForSpeech(SpokenScript.forVoice(text, "fa", roadNameLatin)), onDone)
     }
 
-    fun speakOpener(text: String) = speak(text, interrupt = true)
+    /** Delay the opener briefly while local-script road names await their Latin-name lookup. */
+    fun speakOpener(text: String) {
+        val token = ++openerToken
+        val deadline = SystemClock.elapsedRealtime() + OPENER_MAX_WAIT_MS
+        fun attempt() {
+            if (token != openerToken) return
+            val covered = roadNameLatin.keys.any { it.isNotEmpty() && text.contains(it) }
+            val ready = covered || !hasForeignRun(text) || SystemClock.elapsedRealtime() >= deadline
+            if (ready) speak(text, interrupt = true) else focusHandler.postDelayed(::attempt, 200)
+        }
+        attempt()
+    }
+
+    private fun hasForeignRun(text: String): Boolean = text.any {
+        Character.isLetter(it) && Character.UnicodeScript.of(it.code) != Character.UnicodeScript.LATIN
+    }
 
     fun stop() {
+        openerToken += 1
         speechToken += 1
         neural?.stop()
         releaseAllFocus()
@@ -229,5 +245,6 @@ class VoiceGuide @Inject constructor(
     private companion object {
         const val FOCUS_HOLD_MS = 1500L
         const val FOCUS_LEAD_MS = 350L
+        const val OPENER_MAX_WAIT_MS = 2500L
     }
 }

@@ -43,7 +43,6 @@ import app.vela.core.voice.VoiceEngine
 import app.vela.core.voice.VoiceGuide
 import app.vela.voice.KokoroInstaller
 import app.vela.voice.PiperSynth
-import app.vela.voice.VoiceInstaller
 import app.vela.service.NavigationService
 import app.vela.core.model.TransitItinerary
 import app.vela.core.model.TransitStep
@@ -366,7 +365,6 @@ data class MapUiState(
     val statusOpensTtsSettings: Boolean = false, // the pill opens the SYSTEM voice settings, not Vela's library
     val statusVoiceDownloadId: String? = null, // the pill downloads THIS voice (the language's recommended one)
     val statusAutoMs: Long? = null, // the card drains a bar over this and dismisses itself; null = stays until dismissed
-    val installingEngine: String? = null, // pkg of the voice engine currently downloading
     val voiceDownloadPct: Float? = null, // 0f..1f while the neural-voice model downloads; null = idle
     val installedVoiceIds: Set<String> = emptySet(), // Piper voices present on disk (the voice browser)
     val selectedVoiceId: String? = null, // the active Piper voice id (null = none installed)
@@ -468,7 +466,6 @@ class MapViewModel @Inject constructor(
     private val locationProvider: LocationProvider,
     private val headingProvider: app.vela.core.location.HeadingProvider,
     private val voice: VoiceGuide,
-    private val voiceInstaller: VoiceInstaller,
     private val kokoroInstaller: KokoroInstaller,
     private val piperSynth: PiperSynth,
     private val navSession: NavSession,
@@ -511,8 +508,6 @@ class MapViewModel @Inject constructor(
     private var mapCenter: LatLng? = null
     private var locationJob: Job? = null
     private var staleTimerJob: Job? = null
-    @Volatile private var lastVoiceLangHinted: String? = null // last language we told the user they lack a
-                                                              // voice for — so the hint shows once, not per prompt
     @Volatile private var lastLimitLoc: LatLng? = null // last fix the road speed-limit was computed at —
                                                        // the snap is only re-run after moving ~a road-segment
     @Volatile private var lastLimitHitLoc: LatLng? = null // last fix that RESOLVED a limit — drives the
@@ -757,7 +752,7 @@ class MapViewModel @Inject constructor(
         if (savedEngine != null) {
             _state.update { it.copy(selectedEngine = VoiceEngine(VelaPiper.ENGINE_ID, VelaPiper.LABEL)) }
         }
-        // The neural voice loads when the route chooser opens        // The neural voice loads when the route chooser opens (warmVoiceForRoute), not at launch: it
+        // The neural voice loads when the route chooser opens (warmVoiceForRoute), not at launch: it
         // holds its model for the whole session, and a drive always passes through the chooser a few
         // seconds before the first spoken prompt.
         val voicePrefs = appContext.getSharedPreferences("vela_settings", Context.MODE_PRIVATE)
@@ -7365,7 +7360,7 @@ class MapViewModel @Inject constructor(
             // literally as "min" (user 2026-08-08). English guidance expands the units to words;
             // other languages carry their own hl= abbreviations and pass through unchanged.
             val dur = (step.durationText ?: "").let {
-                if (app.vela.core.i18n.NavStringsRegistry.current().locale.language == "en") {
+                if (app.vela.core.i18n.NavStringsRegistry.spoken().locale.language == "en") {
                     app.vela.core.voice.SpeechText.spokenEnUnits(it)
                 } else it
             }
@@ -8058,8 +8053,6 @@ class MapViewModel @Inject constructor(
     fun setStyle(style: MapStyle) =
         _state.update { it.copy(styleUri = style.uri, styleName = style.label) }
 
-    fun voiceEngines(): List<VoiceEngine> = voice.availableEngines()
-
     fun setVoiceEngine(e: VoiceEngine) {
         if (e.packageName != VelaPiper.ENGINE_ID) return
         voice.neural = piperSynth
@@ -8112,10 +8105,9 @@ class MapViewModel @Inject constructor(
         val clamped = if (max > 0) n.coerceIn(0, max - 1) else n.coerceAtLeast(0)
         settingsPrefs.edit().putInt(VelaPiper.speakerKey(id), clamped).apply()
         _state.update { it.copy(voiceSpeaker = clamped) }
-        voice.speak(appContext.getString(R.string.mapvm_voice_sample), interrupt = true)
+        voice.test()
     }
 
-    /** Adjust the spoken-directions speed by [delta] (clamped 0.5–2.0×), persist, apply, and preview. */
     /** Guidance volume tier applied by PiperSynth to its PCM output. */
     fun setVoiceVolume(v: Float) {
         val vol = v.coerceIn(0.2f, 3.0f)
@@ -8128,7 +8120,7 @@ class MapViewModel @Inject constructor(
         var s = (_state.value.voiceSpeed + delta).coerceIn(0.5f, 2.0f)
         s = Math.round(s * 20f) / 20f // snap to 0.05 so it can't drift off exactly 1.00
         settingsPrefs.edit().putFloat("voice_speed", s).apply()
-        voice.setRate(s) // AOSP engine; the neural voice reads the voice_speed pref per utterance
+        voice.setRate(s) // PiperSynth reads the persisted speed for each utterance
         _state.update { it.copy(voiceSpeed = s) }
         voice.speak(appContext.getString(R.string.mapvm_voice_sample), interrupt = true)
     }
@@ -8320,9 +8312,7 @@ class MapViewModel @Inject constructor(
         flashStatus(appContext.getString(R.string.mapvm_vela_voice_removed))
     }
 
-    /** Onboarding's one-tap install    /** Onboarding's one-tap install — grabs a voice that MATCHES the app language (so a French phone
-     *  gets a French voice + French nav text out of the box), falling back to the remote-settable fleet
-     *  default (HFC) for English. As the first voice, it's activated. */
+    /** Install the only supported Persian Piper voice. */
     fun downloadPiper() {
         downloadVoice(defaultVoiceId())
     }
@@ -8330,27 +8320,11 @@ class MapViewModel @Inject constructor(
     /** The only supported speech model is always Persian Ganji Adabi, independent of UI language. */
     fun defaultVoiceId(): String = VelaPiper.DEFAULT_VOICE_ID
 
-    /** Download size (MB)    /** Download size (MB) of the voice [downloadPiper] would fetch — so the onboarding prompt shows
-     *  the REAL size (it used to hardcode the long-gone 126 MB Kokoro model). */
+    /** Download size in MB for the supported Persian voice. */
     fun defaultVoiceSizeMb(): Int = PiperCatalog.byId(defaultVoiceId())?.sizeMb ?: 67
 
     /** null = still initializing, true = a voice is ready, false = no usable voice. */
     fun voiceWorking(): Boolean? = voice.working
-
-    /** Open-source engines a phone with none can install in one tap (off F-Droid). */
-    fun installableEngines(): List<VoiceInstaller.Engine> =
-        voiceInstaller.engines.filterNot { voiceInstaller.isInstalled(it.pkg) }
-
-    fun installVoiceEngine(engine: VoiceInstaller.Engine) {
-        if (_state.value.installingEngine != null) return // one at a time
-        _state.update { it.copy(installingEngine = engine.pkg) }
-        viewModelScope.launch {
-            val result = voiceInstaller.installFromFDroid(engine.pkg)
-            _state.update { it.copy(installingEngine = null) }
-            // result == null → the system installer launched; else a status/error line.
-            flashStatus(result ?: appContext.getString(R.string.mapvm_opening_installer, engine.label))
-        }
-    }
 
     private var statusJob: Job? = null
 

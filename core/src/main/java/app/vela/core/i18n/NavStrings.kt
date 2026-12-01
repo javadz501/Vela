@@ -2705,6 +2705,10 @@ object FaNavStrings : NavStrings by EnNavStrings {
     override fun stopsNotIncluded(): String = "امکان افزودن توقف‌ها به این مسیر نبود. دوباره تلاش می‌کنم."
     override fun leftYourRoute(): String = "از مسیر خارج شدید. مسیر سریع‌تر را دنبال می‌کنیم."
     override fun destinationAhead(): String = "مقصد در پیش روی شماست"
+    override fun rerouting(): String = "در حال محاسبه دوباره مسیر"
+    override fun stopsNotIncluded(): String = "امکان افزودن توقف‌ها به این مسیر نبود. دوباره تلاش می‌کنم."
+    override fun leftYourRoute(): String = "از مسیر خارج شدید. مسیر سریع‌تر را دنبال می‌کنیم."
+    override fun destinationAhead(): String = "مقصد در پیش روی شماست"
     override fun voiceTest(): String = "راهنمای صوتی فعال است. پس از چهارصد متر، به راست بپیچید."
     override fun useLanes(side: LaneSide, count: Int): String {
         val direction = when (side) { LaneSide.LEFT -> "چپ"; LaneSide.RIGHT -> "راست"; LaneSide.CENTER -> "میانی" }
