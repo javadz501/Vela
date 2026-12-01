@@ -246,7 +246,6 @@ class PiperSynth @Inject constructor(
             numSpeakers = 0
             loadFailed = false
             clearPieces()
-            synchronized(prepared) { prepared.clear() }
             val root = VelaPiper.rootDir(context)
             root.listFiles().orEmpty()
                 .filter {
