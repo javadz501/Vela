@@ -184,6 +184,16 @@ jobs:
           || bash scripts/build-cronet-aar.sh "$v" app/libs
           test "$(stat -c%s "$f")" -gt 10000000
 
+      - name: Fetch Piper TTS runtime AAR
+        # The 57 MB sherpa-onnx runtime is kept out of Git and downloaded at build time.
+        run: |
+          mkdir -p app/libs
+          curl -fSL -o app/libs/sherpa-onnx-1.13.3.aar \
+            "https://github.com/${{ github.repository }}/releases/download/tts-runtime/sherpa-onnx-1.13.3.aar" \
+          || curl -fSL -o app/libs/sherpa-onnx-1.13.3.aar \
+            "https://github.com/PimpinPumpkin/Vela/releases/download/tts-runtime/sherpa-onnx-1.13.3.aar"
+          test "$(stat -c%s app/libs/sherpa-onnx-1.13.3.aar)" -gt 50000000
+
       - name: App unit tests
         # The app module resolves Cronet's AAR during resource processing, so run these after fetching it.
         run: ./gradlew :app:test --no-daemon

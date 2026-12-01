@@ -250,6 +250,10 @@ dependencies {
 
     implementation(project(":core"))
 
+    // In-process Piper neural TTS runtime. The AAR is fetched by CI from the upstream tts-runtime release.
+    implementation(files("libs/sherpa-onnx-1.13.3.aar"))
+    implementation("org.apache.commons:commons-compress:1.28.0")
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.webkit)
     // Cronet, Chromium's own network stack, for Google-host requests (app/net/CronetTransport,

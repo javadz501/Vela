@@ -59,7 +59,7 @@ object PiperCatalog {
     fun defaultFor(langCode: String): PiperVoice =
         ALL.firstOrNull { it.langCode == langCode && it.recommended } ?: byId(VelaPiper.DEFAULT_VOICE_ID)!!
 
-    /** Curated English Piper voices available in this fork. Persian guidance uses Android system TTS. */
+    /** Curated English and Persian Piper voices available in this fork. Persian guidance uses Android system TTS. */
     val ALL: List<PiperVoice> = listOf(
         // ── English (US) ──
         PiperVoice("en_US-hfc_female-medium", "HFC Female", VoiceGender.FEMALE, VoiceQuality.MEDIUM, 67, 1, "Bright, clear, the default, very Google-like", recommended = true),
@@ -84,6 +84,8 @@ object PiperCatalog {
         PiperVoice("en_GB-northern_english_male-medium", "Northern Male", VoiceGender.MALE, VoiceQuality.MEDIUM, 67, 1, "Northern-English UK male, down-to-earth"),
         PiperVoice("en_GB-alan-medium", "Alan", VoiceGender.MALE, VoiceQuality.MEDIUM, 67, 1, "Steady UK male, classic British navigation tone"),
         PiperVoice("en_GB-vctk-medium", "VCTK", VoiceGender.MULTI, VoiceQuality.MEDIUM, 80, 109, "109-voice UK pack, a huge range of accents"),
+        // ── Persian (Iran) ── (CC0 Piper voice selected by the upstream project)
+        PiperVoice("fa_IR-ganji_adabi-medium", "Ganji Adabi", VoiceGender.NEUTRAL, VoiceQuality.MEDIUM, 67, 1, "صدای فارسی روشن", recommended = true),
     )
 
     fun byId(id: String): PiperVoice? = ALL.firstOrNull { it.id == id }

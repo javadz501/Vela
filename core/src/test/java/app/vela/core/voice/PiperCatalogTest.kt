@@ -15,7 +15,7 @@ class PiperCatalogTest {
     }
 
     @Test
-    fun `byId round-trips every English entry`() {
+    fun `byId round-trips every catalog entry`() {
         for (voice in PiperCatalog.ALL) assertEquals(voice, PiperCatalog.byId(voice.id))
         assertEquals(null, PiperCatalog.byId("en_US-does-not-exist"))
     }
@@ -34,21 +34,24 @@ class PiperCatalogTest {
     }
 
     @Test
-    fun `only English Piper models remain and Persian uses system TTS`() {
-        assertEquals(setOf("en"), PiperCatalog.ALL.map { it.langCode }.toSet())
-        assertEquals(listOf("en"), PiperCatalog.languageCodes())
+    fun `English and Persian Piper models are available`() {
+        assertEquals(setOf("en", "fa"), PiperCatalog.ALL.map { it.langCode }.toSet())
+        assertEquals(listOf("en", "fa"), PiperCatalog.languageCodes())
         assertTrue(PiperCatalog.hasVoiceFor("en"))
-        assertFalse(PiperCatalog.hasVoiceFor("fa"))
+        assertTrue(PiperCatalog.hasVoiceFor("fa"))
         assertEquals("English", PiperCatalog.languageLabel("en"))
         assertEquals("فارسی", PiperCatalog.languageLabel("fa"))
     }
 
     @Test
-    fun `English has one recommended default and Persian falls back safely`() {
+    fun `Persian resolves to the dedicated recommended voice`() {
         val english = PiperCatalog.defaultFor("en")
+        val persian = PiperCatalog.defaultFor("fa")
         assertEquals("en", english.langCode)
         assertTrue(english.recommended)
-        assertEquals(PiperCatalog.byId(VelaPiper.DEFAULT_VOICE_ID), PiperCatalog.defaultFor("fa"))
+        assertEquals("fa_IR-ganji_adabi-medium", persian.id)
+        assertEquals("fa", persian.langCode)
+        assertTrue(persian.recommended)
     }
 
     @Test

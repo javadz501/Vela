@@ -741,10 +741,10 @@ class MapViewModel @Inject constructor(
                 _state.update { it.copy(poiPackInstalledIds = poiPackStore.installedIds(), cellsInstalled = cellStore.installed()) }
             }
         }
-        // Remove speech model data from older installs; this fork no longer ships ASR or TTS.
+        // Remove obsolete speech-search and legacy engine data, but preserve installed Piper voices.
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             runCatching {
-                listOf("piper", "asr", "kokoro", "matcha", "engines").forEach { name ->
+                listOf("asr", "kokoro", "matcha", "engines").forEach { name ->
                     java.io.File(appContext.filesDir, name).deleteRecursively()
                 }
                 java.io.File(appContext.filesDir, "voice.download.tmp").delete()
