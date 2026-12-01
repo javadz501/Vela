@@ -36,9 +36,7 @@
          reads CarHardware yet, so the speed shown is GPS-derived everywhere. -->
     <uses-permission android:name="android.car.permission.CAR_INFO" />
 
-    <!-- So a phone with NO text-to-speech engine (common on degoogled ROMs) can be
-         offered a one-tap install of an open-source voice (eSpeak NG / RHVoice from
-         F-Droid). The user still confirms each install in the system dialog. -->
+    <!-- Allows the in-app updater to hand a downloaded signed APK to the system installer after confirmation. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- GPS strongly preferred but don't hard-exclude tablets/AAOS units. -->

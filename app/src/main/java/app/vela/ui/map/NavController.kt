@@ -380,7 +380,7 @@ internal class NavController(
 
     /** "X closes at 9:00 PM and you arrive around 8:40 PM" when [p] closes within an hour of an
      *  arrival [etaSec] from now, or before it; null otherwise or when its hours are unknown. */
-    private fun closingMessage(p: Place, etaSec: Double): String? {
+    private fun closingMessage(p: Place, etaSec: Double): Pair<String, String>? {
         val closing = app.vela.core.data.ClosingTime.closingMinuteOfDay(p.statusText, p.openNow) ?: return null
         val cal = java.util.Calendar.getInstance()
         val nowMin = cal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + cal.get(java.util.Calendar.MINUTE)

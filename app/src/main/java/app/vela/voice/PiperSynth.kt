@@ -191,7 +191,6 @@ class PiperSynth @Inject constructor(
                 // 0.5/0.6 helped ("seems a little better") but t-drops persisted → stepped to 0.45/0.55
                 // (2026-07-06). Go lower only carefully - too calm turns the voice flat/robotic; the floor
                 // of this lever is the model itself (a crisper-consonant voice from the library is the
-                // next escalation, e.g. lessac/ryan-high).
                 val vits = OfflineTtsVitsModelConfig(
                     model = r.model, tokens = r.tokens, dataDir = r.dataDir,
                     noiseScale = 0.45f, noiseScaleW = 0.55f,

@@ -2044,12 +2044,7 @@ object ZhTwNavStrings : NavStrings {
     // expandForSpeech stays the interface default (identity) — road names are read natively.
 }
 
-/**
- * Japanese — Google-Maps-style guidance ("500 メートル先、左方向です" register, imperative-neutral
- * です/ます). No Piper voice exists for Japanese yet, so spoken guidance routes through the
- * system TTS fallback in VoiceGuide; these strings also feed the banner. Road/dest names pass
- * through untranslated.
- */
+/** Japanese localized strings retained for UI surfaces. Spoken navigation uses Persian Piper. */
 object JaNavStrings : NavStrings {
     override fun ferry() = "フェリーに乗ります"
     override val locale: Locale = Locale.JAPAN
