@@ -389,18 +389,26 @@ internal class NavController(
         val arriveMin = nowMin + (etaSec / 60.0).toInt()
         val gap = closeAbs - arriveMin
         if (gap >= 60) return null
-        return appContext.getString(
+        val closeMinute = closeAbs % 1440
+        val arriveMinute = arriveMin % 1440
+        val display = appContext.getString(
             if (gap < 0) R.string.mapvm_closing_before_arrival else R.string.mapvm_closing_soon,
             p.name,
-            formatMinuteOfDay(closeAbs % 1440),
-            formatMinuteOfDay(arriveMin % 1440),
+            formatMinuteOfDay(closeMinute),
+            formatMinuteOfDay(arriveMinute),
         )
+        val spoken = if (gap < 0) {
+            "${p.name} پیش از رسیدن شما، در ساعت ${persianClock(closeMinute)} بسته می‌شود. زمان رسیدن حدود ساعت ${persianClock(arriveMinute)} است."
+        } else {
+            "${p.name} در ساعت ${persianClock(closeMinute)} بسته می‌شود. زمان رسیدن شما حدود ساعت ${persianClock(arriveMinute)} است."
+        }
+        return display to spoken
     }
 
-    private fun warnClosing(msg: String) {
-        host.flashStatus(msg, 15_000L)
-        voice.speak(msg)
-        app.vela.car.CarBridge.toast(msg)
+    private fun warnClosing(warning: Pair<String, String>) {
+        host.flashStatus(warning.first, 15_000L)
+        voice.speak(warning.second)
+        app.vela.car.CarBridge.toast(warning.first)
     }
 
     /** A minute-of-day in the user's clock format (locale + the system 12/24-hour setting). */
@@ -409,6 +417,30 @@ internal class NavController(
         cal.set(java.util.Calendar.HOUR_OF_DAY, min / 60)
         cal.set(java.util.Calendar.MINUTE, min % 60)
         return android.text.format.DateFormat.getTimeFormat(appContext).format(cal.time)
+    }
+
+    private fun persianDigits(value: Int): String =
+        value.toString().map { c ->
+            if (c in '0'..'9') ('۰'.code + c.code - '0'.code).toChar() else c
+        }.joinToString("")
+
+    private fun persianClock(minuteOfDay: Int): String {
+        val hour24 = (minuteOfDay / 60) % 24
+        val hour12 = when (val hour = hour24 % 12) { 0 -> 12; else -> hour }
+        val minute = minuteOfDay % 60
+        val period = when (hour24) {
+            in 5..11 -> "صبح"
+            in 12..17 -> "بعدازظهر"
+            in 18..23 -> "شب"
+            else -> "بامداد"
+        }
+        return if (minute == 0) "${persianDigits(hour12)} $period"
+        else "${persianDigits(hour12)} و ${persianDigits(minute)} دقیقه $period"
+    }
+
+    private fun persianClockAt(epochMillis: Long): String {
+        val cal = java.util.Calendar.getInstance().apply { timeInMillis = epochMillis }
+        return persianClock(cal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + cal.get(java.util.Calendar.MINUTE))
     }
 
     /** Drive [route] as a synthetic GPS trace ([DemoTrace] → the recorded-trip [LocationProvider.replay]
@@ -534,7 +566,7 @@ internal class NavController(
      */
     private fun lightCues(route: app.vela.core.model.Route, first: Boolean) {
         if (!settingsPrefs.getBoolean("nav_traffic_lights", false)) return
-        if (app.vela.core.i18n.NavStringsRegistry.current().passLights(1).isBlank()) return
+        if (app.vela.core.i18n.NavStringsRegistry.spoken().passLights(1).isBlank()) return
         scope.launch {
             val lit = runCatching { enrichLights(route, overpass = first) }.getOrNull() ?: return@launch
             // Counts only: which turns, and where, stays off the log.
@@ -1362,7 +1394,7 @@ internal class NavController(
             if (routeFlockGroups[i].count > 1) R.string.nav_flock_cameras_ahead else R.string.nav_flock_camera_ahead,
         )
         if (app.vela.ui.FlockNavAlert.card.value) host.flashStatus(msg, 6000L)
-        if (app.vela.ui.FlockNavAlert.voice.value) alert(msg)
+        if (app.vela.ui.FlockNavAlert.voice.value) alert(msg, flockAlertSpeech(routeFlockGroups[i].count))
         app.vela.car.CarBridge.toast(msg)
     }
 
@@ -1389,7 +1421,7 @@ internal class NavController(
             android.util.Log.i("VelaSpeedCam", "driving mode: camera ahead")
             val msg = appContext.getString(R.string.nav_speed_camera_ahead)
             host.flashStatus(msg, 6000L)
-            alert(msg)
+            alert(msg, "دوربین کنترل سرعت در پیش رو است")
             app.vela.car.CarBridge.toast(msg)
         }
         if (wantFlock) app.vela.core.nav.CameraAlerts.dueKeyed(driveFlock, since, speed, driveAnnouncedFlock)?.let { key ->
@@ -1398,7 +1430,7 @@ internal class NavController(
                 if ((driveFlockCount[key] ?: 1) > 1) R.string.nav_flock_cameras_ahead else R.string.nav_flock_camera_ahead,
             )
             if (app.vela.ui.FlockNavAlert.card.value) host.flashStatus(msg, 6000L)
-            if (app.vela.ui.FlockNavAlert.voice.value) alert(msg)
+            if (app.vela.ui.FlockNavAlert.voice.value) alert(msg, flockAlertSpeech(driveFlockCount[key] ?: 1))
             app.vela.car.CarBridge.toast(msg)
         }
     }
@@ -1475,7 +1507,7 @@ internal class NavController(
         val limit = st.speedLimitKmh ?: st.speedLimitOverlayKmh
         val speedKmh = st.mySpeed?.let { it.toDouble() * 3.6 }
         if (!speeding.update(speedKmh, limit, android.os.SystemClock.elapsedRealtime())) return
-        alert(appContext.getString(R.string.nav_speeding_alert))
+        alert(appContext.getString(R.string.nav_speeding_alert), "سرعت شما از حد مجاز بیشتر است")
         app.vela.car.CarBridge.toast(appContext.getString(R.string.nav_speeding_alert))
         tripStore.note("K", "speeding alert: ${speedKmh?.toInt()} km/h, limit ${limit?.toInt()}")
     }
@@ -1493,15 +1525,18 @@ internal class NavController(
         // The card as well as the voice (issue #696): a muted drive got nothing, and the map icon
         // is small at speed.
         host.flashStatus(msg, 6000L)
-        alert(msg)
+        alert(msg, "دوربین کنترل سرعت در پیش رو است")
         app.vela.car.CarBridge.toast(msg)
     }
 
     /** A speeding, camera, Flock or bridge alert: spoken, or a chime in "Alerts only", or nothing with the
      *  voice off (issue 735). The chime checks the mode itself. */
-    private fun alert(msg: String) {
-        if (voice.muted) voice.alertChime() else voice.speak(msg)
+    private fun alert(msg: String, spoken: String) {
+        if (voice.muted) voice.alertChime() else voice.speak(spoken)
     }
+
+    private fun flockAlertSpeech(count: Int): String =
+        if (count > 1) "دوربین‌های کنترل ترافیک در پیش رو هستند" else "دوربین کنترل ترافیک در پیش رو است"
 
     // Movable bridges on the CURRENT route with their NDW openings, ascending along-route meters,
     // and the alerts already given. Keyed like the camera corridor so a same-course heal neither
@@ -1578,7 +1613,12 @@ internal class NavController(
         }
         android.util.Log.i("VelaBridge", "alert $kind for bridge ${alert.index + 1} of ${routeBridges.size}")
         host.flashStatus(msg, 6000L)
-        alert(msg) // a chime in Alerts only, like the camera alerts
+        val spoken = if (kind == "planned") {
+            "پل متحرک در پیش رو در ساعت ${persianClockAt(alert.startMs)} باز می‌شود"
+        } else {
+            "پل متحرک در پیش رو باز است"
+        }
+        alert(msg, spoken)
         app.vela.car.CarBridge.toast(msg)
     }
 
