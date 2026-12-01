@@ -1613,10 +1613,10 @@ internal class NavController(
         }
         android.util.Log.i("VelaBridge", "alert $kind for bridge ${alert.index + 1} of ${routeBridges.size}")
         host.flashStatus(msg, 6000L)
-        val spoken = if (kind == "planned") {
-            "پل متحرک در پیش رو در ساعت ${persianClockAt(alert.startMs)} باز می‌شود"
-        } else {
-            "پل متحرک در پیش رو باز است"
+        val spoken = when (alert) {
+            is app.vela.core.data.BridgeAlerts.Alert.OpenNow -> "پل متحرک در پیش رو باز است"
+            is app.vela.core.data.BridgeAlerts.Alert.Planned ->
+                "پل متحرک در پیش رو در ساعت ${persianClockAt(alert.startMs)} باز می‌شود"
         }
         alert(msg, spoken)
         app.vela.car.CarBridge.toast(msg)
