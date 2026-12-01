@@ -34,9 +34,9 @@ object PiperCatalog {
             displayName = "Ganji Adabi",
             gender = VoiceGender.NEUTRAL,
             quality = VoiceQuality.MEDIUM,
-            sizeMb = 68,
+            sizeMb = 67,
             numSpeakers = 1,
-            note = "Persian (Iran)",
+            note = "صدای فارسی روشن",
             recommended = true,
         ),
     )

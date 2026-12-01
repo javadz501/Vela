@@ -2093,7 +2093,7 @@ class MapViewModel @Inject constructor(
                 if (s.navigating && s.nav.remainingDuration > 0.0) {
                     val msg = appContext.getString(R.string.intent_eta_reply, formatDuration(s.nav.remainingDuration))
                     showStatus(msg)
-                    voice.speak(msg, interrupt = true)
+                    voice.speak("حدود ${spokenDuration(s.nav.remainingDuration)} تا رسیدن باقی مانده", interrupt = true)
                 } else showStatus(appContext.getString(R.string.intent_eta_not_navigating))
             }
         }
@@ -7272,7 +7272,7 @@ class MapViewModel @Inject constructor(
         transitLegArmed = false // the new leg must re-arm (leave its end zone) before auto-advancing
         if (tn.isLastStep) {
             _state.update { it.copy(transitNav = tn.copy(arrived = true)) }
-            voice.speak(appContext.getString(R.string.transit_nav_arrived), interrupt = true)
+            voice.speak(app.vela.core.i18n.NavStringsRegistry.spoken().arrived(), interrupt = true)
             publishTransitNotice(_state.value.myLocation)
             return
         }
@@ -7322,7 +7322,7 @@ class MapViewModel @Inject constructor(
                 left?.takeIf { it > 0 }?.let { appContext.resources.getQuantityString(R.plurals.transit_notice_stops_left, it, it) },
             ).joinToString(" · ")
             val yours = app.vela.core.nav.TransitProgress.nextIsYours(step, here)
-            val alert = if (yours) step.alightStop?.name?.let { appContext.getString(R.string.transit_notice_next_is_yours, it) } else null
+            val alert = if (yours) step.alightStop?.name?.let { "ایستگاه بعدی $it است. آماده پیاده شدن شوید." } else null
             app.vela.service.TransitGuide.Notice(title, text, alert, alertKey = alert?.let { "leg${tn.stepIndex}" })
         } else {
             val next = tn.itinerary.steps.getOrNull(tn.stepIndex + 1)
@@ -7352,24 +7352,58 @@ class MapViewModel @Inject constructor(
         else if (transitLegArmed && d < TRANSIT_ARRIVE_M) advanceTransitNav()
     }
 
-    /** The spoken cue for a transit leg. */
+    private fun persianDigits(value: Int): String =
+        value.toString().map { c ->
+            if (c in '0'..'9') ('۰'.code + c.code - '0'.code).toChar() else c
+        }.joinToString("")
+
+    private fun spokenDuration(seconds: Number): String {
+        val totalMinutes = kotlin.math.ceil(seconds.toDouble() / 60.0).toInt().coerceAtLeast(1)
+        val hours = totalMinutes / 60
+        val minutes = totalMinutes % 60
+        return when {
+            hours > 0 && minutes > 0 -> "${persianDigits(hours)} ساعت و ${persianDigits(minutes)} دقیقه"
+            hours > 0 -> "${persianDigits(hours)} ساعت"
+            else -> "${persianDigits(totalMinutes)} دقیقه"
+        }
+    }
+
+    private fun transitDuration(durationText: String?): String {
+        val raw = durationText.orEmpty()
+        val normalized = raw.map { c ->
+            when (c) {
+                in '۰'..'۹' -> ('0'.code + c.code - '۰'.code).toChar()
+                else -> c
+            }
+        }.joinToString("")
+        val values = Regex("\\d+").findAll(normalized).mapNotNull { it.value.toIntOrNull() }.toList()
+        if (values.isEmpty()) return "چند دقیقه"
+        val hasHours = normalized.contains("hour", ignoreCase = true) ||
+            Regex("\\bhr?\\b", RegexOption.IGNORE_CASE).containsMatchIn(normalized)
+        val hours = if (values.size > 1 || hasHours) values.first() else 0
+        val minutes = when {
+            values.size > 1 -> values[1]
+            hasHours -> 0
+            else -> values.first()
+        }
+        return when {
+            hours > 0 && minutes > 0 -> "${persianDigits(hours)} ساعت و ${persianDigits(minutes)} دقیقه"
+            hours > 0 -> "${persianDigits(hours)} ساعت"
+            else -> "${persianDigits(minutes)} دقیقه"
+        }
+    }
+
+    /** Spoken transit guidance uses Persian templates; line and stop names remain source data. */
     private fun transitStepSpoken(step: TransitStep): String =
         if (step.line == null) {
-            // durationText is Google's own abbreviated string ("10 min"), which TTS read
-            // literally as "min" (user 2026-08-08). English guidance expands the units to words;
-            // other languages carry their own hl= abbreviations and pass through unchanged.
-            val dur = (step.durationText ?: "").let {
-                if (app.vela.core.i18n.NavStringsRegistry.spoken().locale.language == "en") {
-                    app.vela.core.voice.SpeechText.spokenEnUnits(it)
-                } else it
-            }
-            appContext.getString(R.string.transit_nav_walk, dur).trim()
+            "به مدت ${transitDuration(step.durationText)} پیاده‌روی کنید"
         } else {
-            val s = StringBuilder(appContext.getString(R.string.transit_nav_take, step.line?.name.orEmpty()))
-            step.headsign?.let { s.append(" ").append(appContext.getString(R.string.transit_nav_towards, it)) }
-            step.boardStop?.name?.let { s.append(" ").append(appContext.getString(R.string.transit_nav_from, it)) }
-            step.alightStop?.name?.let { s.append(". ").append(appContext.getString(R.string.transit_nav_get_off, it)) }
-            s.toString()
+            buildString {
+                step.boardStop?.name?.let { append("در ایستگاه $it سوار ") } ?: append("سوار ")
+                append("خط ").append(step.line.name)
+                step.headsign?.takeIf { it.isNotBlank() }?.let { append(" به سمت ").append(it) }
+                step.alightStop?.name?.let { append(" شوید و در ایستگاه $it پیاده شوید") } ?: append(" شوید")
+            }
         }
 
     /** Start the drive. With a CUSTOM start that is not where you are (issue #463: "from this gas
