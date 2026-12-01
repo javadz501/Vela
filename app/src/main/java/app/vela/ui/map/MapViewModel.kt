@@ -374,7 +374,7 @@ data class MapUiState(
     val asrDownloadingId: String? = null,   // which AsrEngine.id is downloading (Settings row shows progress on it), else null
     val asrInstalledIds: Set<String> = emptySet(), // which voice-search engines are on disk (Whisper/SenseVoice/Moonshine)
     val asrActiveId: String = app.vela.voice.AsrEngine.DEFAULT.id, // the engine the mic will use
-    val voiceSpeaker: Int = 0, // chosen speaker # for the multi-speaker Vela voice (playground stepper)
+    val voiceSpeaker: Int = 0, // Ganji Adabi speaker index; the model exposes only speaker 0
     val voiceSpeed: Float = 1.0f, // spoken-directions speed multiplier (1.0 = normal, >1 = faster)
     val showPsdsTip: Boolean = false,
     /** The no-fix tip should point at network location: the phone has none switched on. */
@@ -8127,10 +8127,10 @@ class MapViewModel @Inject constructor(
         return if (max > 0) n.coerceIn(0, max - 1) else n.coerceAtLeast(0)
     }
 
-    /** Step the multi-speaker Vela voice by [delta], persist it, and speak a sample so it's heard. */
+    /** Step the selected Piper speaker index and audition the voice. */
     fun stepSpeaker(delta: Int) = setSpeaker(_state.value.voiceSpeaker + delta)
 
-    /** Jump the multi-speaker Vela voice straight to speaker [n] (clamped to the model's range),
+    /** Select Piper speaker [n] (clamped to the model's range),
      *  persist it PER VOICE, and speak a sample. Lets the user type a variant number instead of stepping. */
     fun setSpeaker(n: Int) {
         val id = _state.value.selectedVoiceId ?: return // no voice installed → nothing to set

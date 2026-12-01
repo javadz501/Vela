@@ -92,13 +92,10 @@ class PiperSynth @Inject constructor(
 
     override fun voiceFor(lang: String): Boolean = lang == "fa" && VelaPiper.isReady(context)
 
-    /** The user's chosen speaker (persisted PER VOICE - libritts_r's 904 speakers are meaningless for
-     *  a single-speaker voice), clamped to the loaded model's range. Only the fleet-default voice seeds
-     *  from the remotely-configurable [Calibration.defaultVoiceSpeaker]; others default to speaker 0. */
+    /** The selected speaker id for the active Piper model, clamped to its available speaker range. */
     private fun speakerId(): Int {
         val prefs = context.getSharedPreferences("vela_settings", android.content.Context.MODE_PRIVATE)
         val id = loadedVoiceId ?: VelaPiper.effectiveVoiceId(context) ?: VelaPiper.DEFAULT_VOICE_ID
-        // defaultVoiceSpeaker only tunes the multi-speaker libritts_r; single-speaker voices default to 0.
         val seed = 0
         val n = prefs.getInt(VelaPiper.speakerKey(id), seed)
         return if (numSpeakers > 0) n.coerceIn(0, numSpeakers - 1) else n.coerceAtLeast(0)

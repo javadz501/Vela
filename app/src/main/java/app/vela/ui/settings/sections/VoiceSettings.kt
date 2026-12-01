@@ -105,9 +105,7 @@ internal fun VoiceSettingsScreen(vm: MapViewModel, onBack: () -> Unit, openLibra
         }
         }
         Spacer(Modifier.height(4.dp))
-        // Vela's own on-device neural voices - offer a one-tap download for whichever isn't
-        // present yet; once downloaded each shows in the engine list below (selectable). No
-        // standalone TTS app needed.
+        // Offer a one-tap download of the sole supported Persian Piper voice when it is missing.
         // A download in flight shows a compact progress line here too, so it's visible even when the
         // Voice library (below) is collapsed. The per-voice controls live in the library.
         state.voiceDownloadingId?.let { id ->
@@ -200,8 +198,7 @@ internal fun VoiceSettingsScreen(vm: MapViewModel, onBack: () -> Unit, openLibra
         if (voiceLibExpanded) VoiceLibrary(vm, state)
 
         if (state.installedVoiceIds.isNotEmpty()) {
-            // Speed + the niche bits (playground, the multi-speaker variant picker) - most people never
-            // touch these, so tuck them behind a collapsible header (collapsed by default).
+            // Speech speed and the optional text playground stay behind the advanced header.
             var voiceAdvExpanded by remember { mutableStateOf(false) }
             CollapsibleSectionTitle(stringResource(R.string.settings_voice_advanced), voiceAdvExpanded) { voiceAdvExpanded = !voiceAdvExpanded }
             if (voiceAdvExpanded) {
@@ -244,8 +241,7 @@ internal fun VoiceSettingsScreen(vm: MapViewModel, onBack: () -> Unit, openLibra
                     FilledTonalButton(modifier = Modifier.dpadRowSibling(speedFocus, 1), onClick = { vm.setVoiceSpeed(0.1f) }) { Text("+") }
                 }
                 Hint(stringResource(R.string.settings_voice_speed_hint))
-                // Multi-speaker Vela voices (libritts_r=904, VCTK=109, Arctic=18) - let the user audition +
-                // pick a variant. Hidden for single-speaker voices (lessac/hfc/…), where it's meaningless.
+                // Ganji Adabi is single-speaker, so its speaker selector remains hidden.
                 if (state.selectedEngine?.packageName?.startsWith("vela.") == true && vm.voiceSpeakerCount() > 1) {
                     Spacer(Modifier.height(10.dp))
                     val cnt = vm.voiceSpeakerCount()

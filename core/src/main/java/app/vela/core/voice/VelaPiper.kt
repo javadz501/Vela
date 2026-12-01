@@ -8,7 +8,6 @@ object VelaPiper {
     const val ENGINE_ID = "vela.piper"
     const val LABEL = "Vela · Ganji Adabi"
     const val DEFAULT_VOICE_ID = "fa_IR-ganji_adabi-medium"
-    const val LEGACY_ID = "en_US-libritts_r-medium"
     const val PREF_MODEL = "voice_model"
     private const val PREFS = "vela_settings"
 

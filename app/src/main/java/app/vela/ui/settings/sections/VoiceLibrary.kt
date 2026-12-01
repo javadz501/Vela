@@ -96,10 +96,7 @@ internal fun VoiceLibrary(vm: MapViewModel, state: MapUiState) {
         listOf(v.displayName, v.region, PiperCatalog.languageLabel(v.langCode), v.note ?: "")
             .any { it.contains(query.trim(), ignoreCase = true) }
 
-    // Grouped by language - the app's language first (Google-style), then English, then by endonym.
-    // Each language is its own collapsible sub-group so the ~40-voice list isn't one long scroll: a
-    // group opens by default only when it's the app's language or already has a voice installed, so you
-    // see your own language + what you've got and the rest stays folded away. A search forces all open.
+    // The catalog contains only Persian Ganji Adabi; the UI language does not alter the speech model.
     val langOrder = PiperCatalog.languageCodes().let { codes ->
         if (appLang in codes) listOf(appLang) + codes.filter { it != appLang } else codes
     }
@@ -203,7 +200,7 @@ private fun VoiceRow(
     v: PiperVoice,
     installed: Boolean,
     active: Boolean,
-    spokenLang: String, // the language directions are spoken in (the app's)
+    spokenLang: String, // fixed to Persian independently of UI localization
     downloading: Boolean,
     downloadPct: Float,
     installing: Boolean = false, // download done, unpacking the archive (~15 s) - not a stuck 100%
