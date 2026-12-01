@@ -158,7 +158,6 @@ internal fun VoiceSettingsScreen(vm: MapViewModel, onBack: () -> Unit, openLibra
                 ) { Text(stringResource(R.string.settings_voice_test), maxLines = 1) }
             }
             Hint(stringResource(R.string.settings_voice_test_hint))
-        }
             // Guidance volume is applied directly to Piper's synthesized PCM.
             // Beside Test voice, not under Advanced: a voice that is too quiet is the first thing
             // someone comes here for, and the tiers sat below the fold in a collapsed section.
@@ -189,7 +188,6 @@ internal fun VoiceSettingsScreen(vm: MapViewModel, onBack: () -> Unit, openLibra
                 }
             }
             Hint(stringResource(R.string.settings_voice_volume_hint))
-            }
         }
 
         // Voice library - browse, download, switch between and remove Vela's neural voices (Piper).
