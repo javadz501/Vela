@@ -88,18 +88,9 @@ class PiperSynth @Inject constructor(
      *  `<lang>_<REGION>-<name>` (e.g. `en_US-hfc_female-medium` → "en"), so the langCode is the id's
      *  prefix. VoiceGuide uses this to avoid reading, say, Russian nav text through the English model. */
     override val voiceLanguage: String?
-        get() = (loadedVoiceId ?: VelaPiper.effectiveVoiceId(context))?.substringBefore('_')
+        get() = "fa".takeIf { VelaPiper.isReady(context) }
 
-    override fun voiceFor(lang: String): Boolean {
-        val selected = VelaPiper.selectedVoiceId(context)
-        val want = if (selected?.substringBefore('_') == lang) null
-            else VelaPiper.installedVoiceIds(context).firstOrNull { it.substringBefore('_') == lang } ?: return false
-        if (VelaPiper.languageOverride != want) {
-            VelaPiper.languageOverride = want
-            reloadVoice()
-        }
-        return true
-    }
+    override fun voiceFor(lang: String): Boolean = lang == "fa" && VelaPiper.isReady(context)
 
     /** The user's chosen speaker (persisted PER VOICE — libritts_r's 904 speakers are meaningless for
      *  a single-speaker voice), clamped to the loaded model's range. Only the fleet-default voice seeds
@@ -108,7 +99,7 @@ class PiperSynth @Inject constructor(
         val prefs = context.getSharedPreferences("vela_settings", android.content.Context.MODE_PRIVATE)
         val id = loadedVoiceId ?: VelaPiper.effectiveVoiceId(context) ?: VelaPiper.DEFAULT_VOICE_ID
         // defaultVoiceSpeaker only tunes the multi-speaker libritts_r; single-speaker voices default to 0.
-        val seed = if (id == VelaPiper.LEGACY_ID) calibration.current().defaultVoiceSpeaker else 0
+        val seed = 0
         val n = prefs.getInt(VelaPiper.speakerKey(id), seed)
         return if (numSpeakers > 0) n.coerceIn(0, numSpeakers - 1) else n.coerceAtLeast(0)
     }
@@ -246,6 +237,28 @@ class PiperSynth @Inject constructor(
     fun deleteModelDir(dir: java.io.File) {
         generation++
         worker.execute { runCatching { dir.deleteRecursively() } }
+    }
+
+    /** Release the loaded model and remove obsolete Piper models on the serialized synth worker. */
+    fun cleanupUnsupportedModels() {
+        generation++
+        worker.execute {
+            runCatching { track?.release() }
+            track = null
+            runCatching { tts?.release() }
+            tts = null
+            loadedVoiceId = null
+            numSpeakers = 0
+            loadFailed = false
+            poolTids = IntArray(0)
+            val root = VelaPiper.rootDir(context)
+            root.listFiles().orEmpty()
+                .filter { it.isDirectory && (it.name == "espeak-ng-data" || it.name.matches(Regex("[a-z]{2}_[A-Z]{2}-.+"))) && it.name != VelaPiper.DEFAULT_VOICE_ID }
+                .forEach { runCatching { it.deleteRecursively() } }
+            root.listFiles().orEmpty()
+                .filter { it.isFile && (it.extension == "onnx" || it.name == "tokens.txt") }
+                .forEach { runCatching { it.delete() } }
+        }
     }
 
     override fun speak(text: String, interrupt: Boolean, onDone: () -> Unit) {

@@ -749,57 +749,20 @@ class MapViewModel @Inject constructor(
                 java.io.File(appContext.filesDir, "matcha").deleteRecursively()
             }
         }
-        // Relocate any pre-browser flat Piper install (filesDir/piper/*.onnx) into the per-voice subdir
-        // layout the voice browser expects — synchronous, rename-only (no re-download), crash-safe.
-        VelaPiper.migrateFlatLayoutIfNeeded(appContext)
-        // Restore the saved voice; default to the downloaded Piper voice.
-        val savedRaw = appContext.getSharedPreferences("vela_settings", Context.MODE_PRIVATE)
-            .getString("voice_engine", null)
-        val savedEngine = when {
-            // A stale neural id from a removed voice (vela.kokoro / vela.matcha) → our Piper voice.
-            savedRaw == null || savedRaw.startsWith("vela.") ->
-                if (VelaPiper.isReady(appContext)) VelaPiper.ENGINE_ID else null
-            else -> savedRaw // a system TTS engine the user picked
-        }
-        neuralSynthFor(savedEngine)?.let { voice.neural = it }
-        // When guidance can't speak the app/system language (the neural voice is a different
-        // language AND no system TTS voice exists for it) — e.g. the user set the app language to
-        // Russian but only has the English voice — VoiceGuide stays silent (never mangles it) and
-        // tells us the language so we can nudge, once per language.
-        voice.langUnavailable = { lang ->
-            if (lang != lastVoiceLangHinted) {
-                lastVoiceLangHinted = lang
-                val endonym = app.vela.ui.AppLocale.endonym(lang)
-                // Two fixes for two causes. A language Vela CAN train a voice for (fr, ru, …) →
-                // nudge to the voice library. One it CAN'T (Japanese: no Piper/espeak voice) → the
-                // library is a dead end, so point at the phone's own voice settings to add a system
-                // voice, which is where ja guidance is spoken from.
-                val hasVela = app.vela.core.voice.PiperCatalog.hasVoiceFor(lang)
-                val msg = appContext.getString(
-                    if (hasVela) R.string.mapvm_voice_lang_missing else R.string.mapvm_voice_lang_system,
-                    endonym,
-                )
-                // The pill downloads the language's recommended voice in one tap (2026-09-28: a
-                // phone switched to Russian mid-session went silent with a hint that only opened the
-                // library). Once it is installed the guide switches to it by itself (voiceFor).
-                val voiceId = if (hasVela) app.vela.core.voice.PiperCatalog.defaultFor(lang).id else null
-                viewModelScope.launch(Dispatchers.Main) {
-                    flashStatus(msg, 15_000L, voiceAction = true, ttsSettings = !hasVela, voiceDownloadId = voiceId)
-                }
-            }
-        }
-        voice.init(savedEngine) // null → default system TTS; also warms the engine list for Settings
+        // Remove obsolete model files safely on PiperSynth's serialized worker.
+        piperSynth.cleanupUnsupportedModels()
+        val savedEngine = VelaPiper.ENGINE_ID.takeIf { VelaPiper.isReady(appContext) }
+        voice.neural = piperSynth
+        voice.init(savedEngine)
         if (savedEngine != null) {
-            val label = velaLabel(savedEngine)
-                ?: voice.availableEngines().firstOrNull { it.packageName == savedEngine }?.label ?: savedEngine
-            _state.update { it.copy(selectedEngine = VoiceEngine(savedEngine, label)) }
+            _state.update { it.copy(selectedEngine = VoiceEngine(VelaPiper.ENGINE_ID, VelaPiper.LABEL)) }
         }
-        // The neural voice loads when the route chooser opens (warmVoiceForRoute), not at launch: it
+        // The neural voice loads when the route chooser opens        // The neural voice loads when the route chooser opens (warmVoiceForRoute), not at launch: it
         // holds its model for the whole session, and a drive always passes through the chooser a few
         // seconds before the first spoken prompt.
         val voicePrefs = appContext.getSharedPreferences("vela_settings", Context.MODE_PRIVATE)
         val savedSpeed = voicePrefs.getFloat("voice_speed", calibration.current().defaultVoiceSpeed)
-        voice.setRate(savedSpeed) // relay the saved rate to the AOSP TTS engine at startup
+        voice.setRate(savedSpeed) // PiperSynth reads the persisted speed for each utterance
         voice.setVolume(voicePrefs.getFloat("voice_volume", 1.0f)) // + the guidance volume (issue #245)
         // Spoken directions on/off is PERSISTENT: the Settings toggle and the in-nav mute
         // button share the one pref, so a muted choice survives restarts.
@@ -8097,17 +8060,13 @@ class MapViewModel @Inject constructor(
 
     fun voiceEngines(): List<VoiceEngine> = voice.availableEngines()
 
-    /** The in-process synth backing a Vela neural engine id (else null for a system TTS engine). */
-    private fun neuralSynthFor(engineId: String?): PiperSynth? =
-        if (engineId == VelaPiper.ENGINE_ID) piperSynth else null
-    private fun velaLabel(engineId: String): String? =
-        if (engineId == VelaPiper.ENGINE_ID) VelaPiper.LABEL else null
-
     fun setVoiceEngine(e: VoiceEngine) {
-        neuralSynthFor(e.packageName)?.let { voice.neural = it; it.warmUp() } // point VoiceGuide at the right synth
-        voice.init(e.packageName) // re-init now so the pick applies + a test plays through it
-        settingsPrefs.edit().putString("voice_engine", e.packageName).apply() // survive restart
-        _state.update { it.copy(selectedEngine = e) }
+        if (e.packageName != VelaPiper.ENGINE_ID) return
+        voice.neural = piperSynth
+        piperSynth.warmUp()
+        voice.init(VelaPiper.ENGINE_ID)
+        settingsPrefs.edit().putString("voice_engine", VelaPiper.ENGINE_ID).apply()
+        _state.update { it.copy(selectedEngine = VoiceEngine(VelaPiper.ENGINE_ID, VelaPiper.LABEL)) }
     }
 
     fun testVoice() = voice.test()
@@ -8136,7 +8095,7 @@ class MapViewModel @Inject constructor(
     private fun savedSpeakerFor(id: String?): Int {
         if (id == null) return 0
         val prefs = appContext.getSharedPreferences("vela_settings", Context.MODE_PRIVATE)
-        val seed = if (id == VelaPiper.LEGACY_ID) calibration.current().defaultVoiceSpeaker else 0
+        val seed = 0
         val max = PiperCatalog.byId(id)?.numSpeakers ?: 0
         val n = prefs.getInt(VelaPiper.speakerKey(id), seed)
         return if (max > 0) n.coerceIn(0, max - 1) else n.coerceAtLeast(0)
@@ -8157,9 +8116,7 @@ class MapViewModel @Inject constructor(
     }
 
     /** Adjust the spoken-directions speed by [delta] (clamped 0.5–2.0×), persist, apply, and preview. */
-    /** Guidance volume tier (issue #245): persisted multiplier the neural voice applies to its
-     *  own PCM (boost possible) and the system TTS takes capped at 1.0 (Android can only
-     *  attenuate). Auditions the nav sample so the change is heard immediately. */
+    /** Guidance volume tier applied by PiperSynth to its PCM output. */
     fun setVoiceVolume(v: Float) {
         val vol = v.coerceIn(0.2f, 3.0f)
         settingsPrefs.edit().putFloat("voice_volume", vol).apply()
@@ -8195,8 +8152,7 @@ class MapViewModel @Inject constructor(
 
     /** Download one catalog voice into its own subdir. One-at-a-time (the installer uses fixed temp
      *  paths). Auto-activates the neural engine + selects the voice ONLY when it's the first voice ever
-     *  installed (so a user auditioning extra voices, or deliberately on a system TTS engine, isn't
-     *  hijacked off their current voice). */
+     *  installed. The single Persian model becomes active on first install. */
     fun downloadVoice(id: String) {
         if (_state.value.voiceDownloadingId != null) return // serialize
         val v = PiperCatalog.byId(id) ?: return
@@ -8350,58 +8306,31 @@ class MapViewModel @Inject constructor(
         if (audition) voice.speak(appContext.getString(R.string.mapvm_voice_sample), interrupt = true)
     }
 
-    /** Delete a downloaded voice, reclaiming its disk. Deleting the ACTIVE voice falls to another
-     *  installed voice, else to a system TTS engine. Safe mid-nav: the synth is switched off the files
-     *  (or released) before the dir is unlinked on the synth's worker thread. */
+    /** Remove the sole supported Persian Piper model. The worker releases native resources before unlinking files. */
     fun deleteVoice(id: String) {
-        val wasActive = VelaPiper.effectiveVoiceId(appContext) == id
+        if (id != VelaPiper.DEFAULT_VOICE_ID) return
         val dir = VelaPiper.modelDirFor(appContext, id)
         settingsPrefs.edit().remove(VelaPiper.speakerKey(id)).apply()
-        // Drop it from the UI IMMEDIATELY (optimiztic): the actual unlink is async (worker/IO), and
-        // re-reading the registry before it finishes would leave the deleted voice looking installed —
-        // that was the "still had the trash icon" bug when deleting the active voice.
-        fun hide() = _state.update { it.copy(installedVoiceIds = it.installedVoiceIds - id) }
-        hide()
-        if (wasActive) {
-            val next = VelaPiper.installedVoiceIds(appContext).firstOrNull { it != id }
-            if (next != null) {
-                selectVoice(next, audition = false) // reloads the synth onto `next` (off `id`'s files); refreshes state, then:
-                piperSynth.deleteModelDir(dir) // unlink `id` on the worker, after the reload
-                hide() // selectVoice's refresh re-read the (still-present) dir → hide `id` again
-            } else {
-                VelaPiper.clearSelectedVoice(appContext)
-                piperSynth.release() // no neural voice left → drop the engine
-                piperSynth.deleteModelDir(dir)
-                // Fall back to a system TTS engine if one is installed, else leave nav silent.
-                voiceEngines().firstOrNull { it.packageName != VelaPiper.ENGINE_ID }?.let { setVoiceEngine(it) }
-                _state.update { it.copy(installedVoiceIds = it.installedVoiceIds - id, selectedVoiceId = null) }
-                flashStatus(appContext.getString(R.string.mapvm_vela_voice_removed))
-            }
-        } else {
-            viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-                dir.deleteRecursively()
-                withContext(kotlinx.coroutines.Dispatchers.Main) { refreshInstalledVoices() }
-            }
-        }
+        VelaPiper.clearSelectedVoice(appContext)
+        voice.stop()
+        piperSynth.release()
+        piperSynth.deleteModelDir(dir)
+        voice.init(null)
+        _state.update { it.copy(installedVoiceIds = emptySet(), selectedVoiceId = null) }
+        flashStatus(appContext.getString(R.string.mapvm_vela_voice_removed))
     }
 
-    /** Onboarding's one-tap install — grabs a voice that MATCHES the app language (so a French phone
+    /** Onboarding's one-tap install    /** Onboarding's one-tap install — grabs a voice that MATCHES the app language (so a French phone
      *  gets a French voice + French nav text out of the box), falling back to the remote-settable fleet
      *  default (HFC) for English. As the first voice, it's activated. */
     fun downloadPiper() {
         downloadVoice(defaultVoiceId())
     }
 
-    /** The Vela voice a fresh install downloads — the fleet default (calibration) for English,
-     *  else the directions language's recommended voice. Public: the voice browser brands this id
-     *  "Vela voice" and offers a one-tap reinstall when it's missing (user 2026-07-18, after a
-     *  crash mid-install left them hunting the list for which voice was the right one). */
-    fun defaultVoiceId(): String {
-        val lang = app.vela.ui.AppLocale.directionsEffective().language
-        return if (lang == "en") calibration.current().defaultVoiceId else PiperCatalog.defaultFor(lang).id
-    }
+    /** The only supported speech model is always Persian Ganji Adabi, independent of UI language. */
+    fun defaultVoiceId(): String = VelaPiper.DEFAULT_VOICE_ID
 
-    /** Download size (MB) of the voice [downloadPiper] would fetch — so the onboarding prompt shows
+    /** Download size (MB)    /** Download size (MB) of the voice [downloadPiper] would fetch — so the onboarding prompt shows
      *  the REAL size (it used to hardcode the long-gone 126 MB Kokoro model). */
     fun defaultVoiceSizeMb(): Int = PiperCatalog.byId(defaultVoiceId())?.sizeMb ?: 67
 

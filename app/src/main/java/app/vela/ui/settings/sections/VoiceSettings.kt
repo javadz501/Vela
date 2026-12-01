@@ -183,24 +183,12 @@ internal fun VoiceSettingsScreen(vm: MapViewModel, onBack: () -> Unit, openLibra
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 // D-pad L/R across the pair (issue #24 - Test voice unreachable). See dpadRowSibling.
-                val voiceTestFocus = remember { List(2) { FocusRequester() } }
+                val voiceTestFocus = remember { List(1) { FocusRequester() } }
                 FilledTonalButton(modifier = Modifier.dpadRowSibling(voiceTestFocus, 0), onClick = { vm.testVoice() }) { Text(stringResource(R.string.settings_voice_test), maxLines = 1) }
-                FilledTonalButton(
-                    modifier = Modifier.dpadRowSibling(voiceTestFocus, 1),
-                    onClick = {
-                        runCatching {
-                            context.startActivity(
-                                android.content.Intent("com.android.settings.TTS_SETTINGS")
-                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-                            )
-                        }
-                    },
-                ) { Text(stringResource(R.string.settings_voice_system_settings), maxLines = 1) }
             }
+            Hint(stringResource(R.string.settings_voice_test_hint))            }
             Hint(stringResource(R.string.settings_voice_test_hint))
-            // Guidance volume (issue #245): tiers, not a slider - the useful range is small and
-            // discrete choices read instantly. Boost applies to the Vela voice's own audio;
-            // system voices can only be made softer (Android caps their volume param at 1.0).
+            // Guidance volume is applied directly to Piper's synthesized PCM.
             // Beside Test voice, not under Advanced: a voice that is too quiet is the first thing
             // someone comes here for, and the tiers sat below the fold in a collapsed section.
             Spacer(Modifier.height(10.dp))
@@ -273,7 +261,7 @@ internal fun VoiceSettingsScreen(vm: MapViewModel, onBack: () -> Unit, openLibra
                         vm.speakText(navSampleText)
                     }) { Text(stringResource(R.string.settings_voice_nav_sample)) }
                 }
-                // Speed applies to whichever voice is selected (neural + system TTS).
+                // Speech speed is applied by PiperSynth for each utterance.
                 Spacer(Modifier.height(10.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(

@@ -60,15 +60,13 @@ internal fun VoiceLibrary(vm: MapViewModel, state: MapUiState) {
     val catalog = remember { vm.voiceCatalog() }
     val installed = state.installedVoiceIds
     val selected = state.selectedVoiceId
-    val spokenLang = app.vela.core.i18n.NavStringsRegistry.current().locale.language.ifBlank { "en" }
+    val spokenLang = "fa"
     val installedMb = catalog.filter { it.id in installed }.sumOf { it.sizeMb }
     var confirmDeleteId by remember { mutableStateOf<String?>(null) }
     var query by remember { mutableStateOf("") }
 
-    // The directions language - its voices are floated to the top of the browser (Google-style), and if
-    // none is installed yet we nudge the user to grab the matching voice (so nav text + voice speak the
-    // same language, not French words read by an English voice).
-    val appLang = app.vela.ui.AppLocale.directionsEffective().language
+    // The only available voice is Persian Ganji Adabi; UI language does not change speech language.
+    val appLang = "fa"
     val hasAppLangVoice = catalog.any { it.langCode == appLang && it.id in installed }
 
     Spacer(Modifier.height(6.dp))

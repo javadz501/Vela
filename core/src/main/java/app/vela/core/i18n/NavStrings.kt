@@ -2739,6 +2739,9 @@ object NavStringsRegistry {
 
     fun current(): NavStrings = active
 
+    /** Spoken turn instructions always use Persian; UI localization remains independently selectable. */
+    fun spoken(): NavStrings = FaNavStrings
+
     fun setLocale(locale: Locale) { active = forLanguage(tagOf(locale)) }
 
     /** Language key for a locale — plain language code, except Chinese where the SCRIPT matters:

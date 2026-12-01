@@ -1102,7 +1102,7 @@ object NavEngine {
     /** A light counts as ahead when the car has at least this far to go to it. */
     private const val LIGHT_AHEAD_MIN_M = 20.0
 
-    private fun nav() = app.vela.core.i18n.NavStringsRegistry.current()
+    private fun nav() = app.vela.core.i18n.NavStringsRegistry.spoken()
 
     /** Ramps, forks and keeps: their short lines keep the first route number on the sign. */
     private val SIGN_STEPS = setOf(
