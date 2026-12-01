@@ -133,7 +133,7 @@ class VoiceGuide @Inject constructor(
     }
 
     private fun afterFocusLead(fresh: Boolean, action: () -> Unit) {
-        if (fresh) focusHandler.postDelayed(action, FOCUS_LEAD_MS) else action()
+        if (fresh) focusHandler.postDelayed({ action() }, FOCUS_LEAD_MS) else action()
     }
 
     private fun releaseFocus() {
@@ -201,7 +201,7 @@ class VoiceGuide @Inject constructor(
             if (token != openerToken) return
             val covered = roadNameLatin.keys.any { it.isNotEmpty() && text.contains(it) }
             val ready = covered || !hasForeignRun(text) || SystemClock.elapsedRealtime() >= deadline
-            if (ready) speak(text, interrupt = true) else focusHandler.postDelayed(::attempt, 200)
+            if (ready) speak(text, interrupt = true) else focusHandler.postDelayed({ attempt() }, 200)
         }
         attempt()
     }

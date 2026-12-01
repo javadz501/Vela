@@ -378,8 +378,7 @@ internal class NavController(
         }
     }
 
-    /** "X closes at 9:00 PM and you arrive around 8:40 PM" when [p] closes within an hour of an
-     *  arrival [etaSec] from now, or before it; null otherwise or when its hours are unknown. */
+    /** Returns the localized card text and a Persian spoken warning when a place closes near arrival. */
     private fun closingMessage(p: Place, etaSec: Double): Pair<String, String>? {
         val closing = app.vela.core.data.ClosingTime.closingMinuteOfDay(p.statusText, p.openNow) ?: return null
         val cal = java.util.Calendar.getInstance()
