@@ -78,15 +78,13 @@ class PiperSynth @Inject constructor(
     /** Which voice id `tts` currently holds - lets [ensureLoaded] detect a voice switch and rebuild. */
     @Volatile private var loadedVoiceId: String? = null
 
-    /** Number of speakers in the loaded model (libritts_r is multi-speaker, ~900); 0 until loaded. */
+    /** Number of speakers in the loaded model; 0 until loaded. */
     @Volatile var numSpeakers: Int = 0
         private set
 
     override val ready: Boolean get() = tts != null
 
-    /** Language code of the loaded (or, before load, the selected) Piper voice - Piper voice ids are
-     *  `<lang>_<REGION>-<name>` (e.g. `en_US-hfc_female-medium` → "en"), so the langCode is the id's
-     *  prefix. VoiceGuide uses this to avoid reading, say, Russian nav text through the English model. */
+    /** Language code of the loaded or selected Piper voice. The only supported model is Persian. */
     override val voiceLanguage: String?
         get() = (loadedVoiceId ?: VelaPiper.effectiveVoiceId(context))?.substringBefore('_')
 
