@@ -75,7 +75,7 @@ class PiperSynth @Inject constructor(
         }
     }
 
-    /** Which voice id `tts` currently holds — lets [ensureLoaded] detect a voice switch and rebuild. */
+    /** Which voice id `tts` currently holds - lets [ensureLoaded] detect a voice switch and rebuild. */
     @Volatile private var loadedVoiceId: String? = null
 
     /** Number of speakers in the loaded model (libritts_r is multi-speaker, ~900); 0 until loaded. */
@@ -84,7 +84,7 @@ class PiperSynth @Inject constructor(
 
     override val ready: Boolean get() = tts != null
 
-    /** Language code of the loaded (or, before load, the selected) Piper voice — Piper voice ids are
+    /** Language code of the loaded (or, before load, the selected) Piper voice - Piper voice ids are
      *  `<lang>_<REGION>-<name>` (e.g. `en_US-hfc_female-medium` → "en"), so the langCode is the id's
      *  prefix. VoiceGuide uses this to avoid reading, say, Russian nav text through the English model. */
     override val voiceLanguage: String?
@@ -101,7 +101,7 @@ class PiperSynth @Inject constructor(
         return true
     }
 
-    /** The user's chosen speaker (persisted PER VOICE — libritts_r's 904 speakers are meaningless for
+    /** The user's chosen speaker (persisted PER VOICE - libritts_r's 904 speakers are meaningless for
      *  a single-speaker voice), clamped to the loaded model's range. Only the fleet-default voice seeds
      *  from the remotely-configurable [Calibration.defaultVoiceSpeaker]; others default to speaker 0. */
     private fun speakerId(): Int {
@@ -193,17 +193,17 @@ class PiperSynth @Inject constructor(
         // Place names said the local way: swap the voice's English dictionary before it is read.
         PlaceDictionary.install(context, r.voiceId, r.dataDir)
         // Two attempts: a voice loaded the instant its download/extract finishes can lose the race with
-        // the filesystem flush on some devices — the first OfflineTts load throws, and (without a retry)
+        // the filesystem flush on some devices - the first OfflineTts load throws, and (without a retry)
         // loadFailed sticks so the voice stays SILENT until an app restart. A brief retry heals it.
         repeat(2) { attempt ->
             try {
                 // Lower the VITS noise scales below the library defaults (noiseScale 0.667, noiseScaleW 0.8).
-                // Those defaults make synthesis STOCHASTIC — the same phrase varies run to run, which is why
+                // Those defaults make synthesis STOCHASTIC - the same phrase varies run to run, which is why
                 // stop consonants land cleanly most of the time but occasionally drop/soften ("left"→"lef",
                 // "turn"→"durn"). Calmer sampling hews closer to the model's mean prediction, so consonants
                 // come out consistently; the small loss of prosodic variety is a good trade for nav clarity.
                 // 0.5/0.6 helped ("seems a little better") but t-drops persisted → stepped to 0.45/0.55
-                // (2026-07-06). Go lower only carefully — too calm turns the voice flat/robotic; the floor
+                // (2026-07-06). Go lower only carefully - too calm turns the voice flat/robotic; the floor
                 // of this lever is the model itself (a crisper-consonant voice from the library is the
                 // next escalation, e.g. lessac/ryan-high).
                 val vits = OfflineTtsVitsModelConfig(
@@ -232,7 +232,7 @@ class PiperSynth @Inject constructor(
     /**
      * Switch to the currently-selected voice (call right after changing the `voice_model` pref). The
      * SINGLE switch trigger. Race-free: bump [generation] to abort any in-flight [speak] at its next
-     * per-sentence check, then queue teardown + rebuild on the SAME serial worker — so it runs AFTER
+     * per-sentence check, then queue teardown + rebuild on the SAME serial worker - so it runs AFTER
      * the aborted speak returns and never frees `tts` mid-`generate()`.
      */
     fun reloadVoice() {
@@ -744,7 +744,7 @@ class PiperSynth @Inject constructor(
         const val TAG = "PiperSynth"
         const val WORKER_NAME = "piper-tts"
         const val SPEED = 1.0f
-        // Silence spliced between sentences (seconds) — a natural period beat for nav prompts.
+        // Silence spliced between sentences (seconds) - a natural period beat for nav prompts.
         const val PAUSE_SEC = 0.32f
         // Shorter beat spliced at commas/semicolons so clauses don't run together ("In a quarter mile, …").
         const val CLAUSE_PAUSE_SEC = 0.16f

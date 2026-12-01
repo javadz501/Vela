@@ -18,7 +18,7 @@ import javax.inject.Singleton
 data class VoiceEngine(val packageName: String, val label: String)
 
 /**
- * Spoken guidance via AOSP [TextToSpeech] — no Play Services dependency, works
+ * Spoken guidance via AOSP [TextToSpeech] - no Play Services dependency, works
  * on every ROM. Stock AOSP ships Pico (robotic); GrapheneOS users typically add
  * RHVoice/eSpeak NG from F-Droid, so we enumerate installed engines and let the
  * user pick one ([availableEngines] + [enginePackage]) rather than hard-coding
@@ -107,14 +107,14 @@ class VoiceGuide @Inject constructor(
     // that language instead of mangling it through the wrong voice. `tts` holds EITHER the user's
     // chosen system engine (useNeural=false) OR this lazily-created default fallback (useNeural=true).
     private var systemReady = false
-    // Set when the system-TTS engine's onInit FAILED — so speakViaSystem stops queueing into `pending`
+    // Set when the system-TTS engine's onInit FAILED - so speakViaSystem stops queueing into `pending`
     // forever (unbounded growth + a stale backlog that a later successful init would replay). Reset on a
     // successful init.
     private var systemInitFailed = false
     private var lastSystemLang: String? = null // avoid re-running setLanguage/selectBestVoice each utterance
 
     /** Invoked with a language code when guidance CAN'T speak that language (no matching neural voice
-     *  AND the system TTS has no voice for it) — the UI surfaces a "download a &lt;language&gt; voice"
+     *  AND the system TTS has no voice for it) - the UI surfaces a "download a &lt;language&gt; voice"
      *  hint so nav isn't silently mute. Set by `:app`. */
     var langUnavailable: ((String) -> Unit)? = null
 
@@ -190,7 +190,7 @@ class VoiceGuide @Inject constructor(
     var neural: NeuralSynth? = null
     private var useNeural = false
 
-    /** The language the nav text is currently GENERATED in (`NavStringsRegistry`) — the language the
+    /** The language the nav text is currently GENERATED in (`NavStringsRegistry`) - the language the
      *  chosen voice must actually be able to speak. */
     private fun targetLang(): String =
         app.vela.core.i18n.NavStringsRegistry.current().locale.language.ifBlank { "en" }
@@ -219,7 +219,7 @@ class VoiceGuide @Inject constructor(
     private var focusRequest: AudioFocusRequest? = null
     // Audio focus is held for the whole speech BURST, refcounted per utterance. The old
     // per-utterance request/abandon pair broke on queued prompts: speak(B) overwrote A's
-    // request (leaking it), then A's onDone abandoned B's — the driver's music snapped back
+    // request (leaking it), then A's onDone abandoned B's - the driver's music snapped back
     // to full volume exactly while "Turn right onto Main St" was being spoken over it.
     private val focusLock = Any()
     private var activeUtterances = 0
@@ -231,12 +231,12 @@ class VoiceGuide @Inject constructor(
     private val lead = FocusLead { ms, block -> focusHandler.postDelayed(block, ms) }
     // Abandon focus a beat AFTER the last prompt ends (see releaseFocus) rather than instantly, so the
     // driver's music stays ducked CONTINUOUSLY across closely-spaced prompts instead of snapping back to
-    // full between them — the "didn't reliably duck / not ducking enough" bug.
+    // full between them - the "didn't reliably duck / not ducking enough" bug.
     private val abandonFocusRunnable = Runnable {
         synchronized(focusLock) { if (activeUtterances == 0) abandonFocus() }
     }
     private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
-        // A phone call / VOIP taking focus must SILENCE guidance — the old request had no
+        // A phone call / VOIP taking focus must SILENCE guidance - the old request had no
         // listener at all, so Vela kept announcing turns over ringing and active calls. The
         // next scheduled prompt re-fires naturally once the call releases focus.
         if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
@@ -246,7 +246,7 @@ class VoiceGuide @Inject constructor(
             focusHandler.removeCallbacks(abandonFocusRunnable)
             synchronized(focusLock) {
                 activeUtterances = 0
-                abandonFocus() // inside the lock — atomic with a racing acquire's count+request
+                abandonFocus() // inside the lock - atomic with a racing acquire's count+request
             }
         }
     }
@@ -254,7 +254,7 @@ class VoiceGuide @Inject constructor(
     /** Returns true when this call REQUESTED focus (nothing was held), which is when the driver's
      *  player has not reacted yet and the first word needs a beat of lead (see [FOCUS_LEAD_MS]). */
     private fun acquireFocus(): Boolean {
-        focusHandler.removeCallbacks(abandonFocusRunnable) // cancel a pending release — keep the duck continuous
+        focusHandler.removeCallbacks(abandonFocusRunnable) // cancel a pending release - keep the duck continuous
         synchronized(focusLock) {
             activeUtterances += 1
             if (!focusHeld) { requestFocus(); return true } // still held from the last prompt? don't re-request
@@ -292,12 +292,12 @@ class VoiceGuide @Inject constructor(
     }
 
     /** Initialize, or **re-initialize** if [enginePackage] differs from the engine
-     *  currently loaded — so picking a different engine in Settings actually takes
+     *  currently loaded - so picking a different engine in Settings actually takes
      *  effect (the old idempotent guard ignored later picks). */
     fun init(enginePackage: String? = null) {
-        // One of Vela's own in-process neural voices (vela.piper) — no Android TextToSpeech
+        // One of Vela's own in-process neural voices (vela.piper) - no Android TextToSpeech
         // involved. The right synth is wired into [neural] by MapViewModel first. Do NOT shut the
-        // system `tts` down here — it stays as the fallback for languages the neural voice can't
+        // system `tts` down here - it stays as the fallback for languages the neural voice can't
         // speak (see speakViaSystem); an unused instance is cheap.
         if (enginePackage != null && enginePackage.startsWith("vela.")) {
             if (useNeural && enginePackage == currentEngine) return
@@ -332,7 +332,7 @@ class VoiceGuide @Inject constructor(
             // The lead-in silence before a line (issue #802) has no focus of its own: its
             // callbacks are skipped, so focus follows the words.
             override fun onDone(utteranceId: String?) { if (!isLead(utteranceId)) releaseFocus() }
-            // QUEUE_FLUSH fires onStop (not onDone) for the flushed utterance — without this
+            // QUEUE_FLUSH fires onStop (not onDone) for the flushed utterance - without this
             // override every interrupt stranded a refcount and focus never released.
             override fun onStop(utteranceId: String?, interrupted: Boolean) { if (!isLead(utteranceId)) releaseFocus() }
             @Deprecated("deprecated") override fun onError(utteranceId: String?) {
@@ -344,7 +344,7 @@ class VoiceGuide @Inject constructor(
     }
 
     /** Speak a sample so the user can confirm the engine actually makes sound (the
-     *  only true test on their hardware — we can't hear it for them). */
+     *  only true test on their hardware - we can't hear it for them). */
     fun test() = speak(app.vela.core.i18n.NavStringsRegistry.current().voiceTest(), interrupt = true, ignoreMute = true)
 
     override fun onInit(status: Int) {
@@ -353,12 +353,12 @@ class VoiceGuide @Inject constructor(
             systemReady = false
             systemInitFailed = true
             if (!useNeural) working = false // the PRIMARY engine failed to start
-            pending.clear() // nothing can speak the backlog — drop it instead of replaying it on a later init
+            pending.clear() // nothing can speak the backlog - drop it instead of replaying it on a later init
             if (useNeural) langUnavailable?.invoke(targetLang()) // fallback engine dead → "download a <lang> voice"
             return
         }
         // A measured pace + neutral pitch reads more like a real nav voice than the engine default.
-        // The LANGUAGE is set per-utterance now (speakViaSystem), keyed on the nav-text language —
+        // The LANGUAGE is set per-utterance now (speakViaSystem), keyed on the nav-text language -
         // so a mid-drive app/system-language change is honored and the engine never reads a
         // language it has no voice for.
         t.setSpeechRate(speechRate)
@@ -403,7 +403,7 @@ class VoiceGuide @Inject constructor(
         }
     }.getOrNull()
 
-    /** Pick the highest-quality voice for [lang] that works offline — engines
+    /** Pick the highest-quality voice for [lang] that works offline - engines
      *  often default to a low-quality or download-required voice; this lifts
      *  guidance to the best installed one so it sounds natural in the car. */
     private fun selectBestVoice(t: TextToSpeech, lang: Locale) {
@@ -422,8 +422,8 @@ class VoiceGuide @Inject constructor(
     /** Every TTS engine the user can pick: Vela's neural voice first (when its model is downloaded),
      *  then every system TTS engine installed on the phone. Enumerated via [android.content.pm.PackageManager]
      *  (the TTS_SERVICE intent) so the list is complete even when no Android [TextToSpeech] instance
-     *  is active — e.g. while the neural voice is the current engine and `tts` is null. */
-    // Cache the SLOW part — enumerating system TTS engines is a PackageManager binder IPC plus a
+     *  is active - e.g. while the neural voice is the current engine and `tts` is null. */
+    // Cache the SLOW part - enumerating system TTS engines is a PackageManager binder IPC plus a
     // per-engine loadLabel (resource load), which took >5 s on a slow flip phone and ANR'd the UI
     // when called in composition. System engines don't install/uninstall mid-session, so cache the
     // list for the process; the Vela neural entry is recomputed each call so it appears the instant
@@ -556,12 +556,12 @@ class VoiceGuide @Inject constructor(
         val n = neural
         // Use the neural voice ONLY when it can actually speak the target language. A single-
         // language Piper model reading another language's text is gibberish (the "English voice
-        // read Russian" bug) — voiceLanguage==null means unknown → trust it (old behavior).
+        // read Russian" bug) - voiceLanguage==null means unknown → trust it (old behavior).
         // ...or when another INSTALLED voice speaks it (the phone switched to Russian mid-drive
         // with Irina installed): the synth swaps the loaded voice, the selection stays.
         if (useNeural && n != null && (n.voiceLanguage.let { it == null || it == t } || n.voiceFor(t))) {
             // The neural synth fires onDone exactly ONCE per speak() (including aborted/
-            // interrupted utterances — PiperSynth's finally), so the refcount balances without
+            // interrupted utterances - PiperSynth's finally), so the refcount balances without
             // any interrupt special-casing. Do NOT reset the count here: the interrupted
             // utterance's own onDone is still in flight and a reset would double-count it,
             // abandoning focus while the interrupting prompt speaks.
@@ -575,14 +575,14 @@ class VoiceGuide @Inject constructor(
         speakViaSystem(text, interrupt, t)
     }
 
-    /** Speak through Android TextToSpeech in language [t] — the user's chosen system engine, or a
+    /** Speak through Android TextToSpeech in language [t] - the user's chosen system engine, or a
      *  lazily-created default engine when the neural voice can't cover [t]. If the system TTS has no
      *  voice for [t] either, stay SILENT (never read [t]'s text with a non-[t] voice) and surface the
      *  download hint. */
     private fun speakViaSystem(text: String, interrupt: Boolean, t: String) {
         val engine = tts ?: run { ensureSystemTts(); null }
         if (engine == null || !systemReady) {
-            if (systemInitFailed) langUnavailable?.invoke(t) // init already failed — don't queue into a void forever
+            if (systemInitFailed) langUnavailable?.invoke(t) // init already failed - don't queue into a void forever
             else pending.addLast(text to interrupt) // drained by onInit once the fallback engine is ready
             return
         }
@@ -631,7 +631,7 @@ class VoiceGuide @Inject constructor(
         val result = engine.speak(forSpeech(SpokenScript.forVoice(text, t, roadNameLatin)), TextToSpeech.QUEUE_ADD, params, "vela-${text.hashCode()}")
         if (result == TextToSpeech.ERROR) {
             // The utterance was never enqueued, so NONE of the onDone/onStop/onError callbacks that
-            // release focus will ever fire for it — roll back the acquire here or music stays ducked
+            // release focus will ever fire for it - roll back the acquire here or music stays ducked
             // forever (audit 2026-07-06). Also surface the dead engine like the onError path does.
             releaseFocus()
             working = false
@@ -683,16 +683,16 @@ class VoiceGuide @Inject constructor(
 
     private fun requestFocus() {
         val am = audioManager ?: return
-        // ONE request object reused for the burst (see acquire/releaseFocus) — building a fresh request
+        // ONE request object reused for the burst (see acquire/releaseFocus) - building a fresh request
         // per utterance is what leaked the previous one. GAIN_TRANSIENT_MAY_DUCK, NOT plain GAIN_TRANSIENT:
-        // MAY_DUCK is OS-managed — the system ducks the driver's music AND auto-restores it when we abandon,
+        // MAY_DUCK is OS-managed - the system ducks the driver's music AND auto-restores it when we abandon,
         // bulletproof. Plain TRANSIENT PAUSES the media, and many players don't reliably auto-resume when
         // focus is handed back ("Vela paused the music and didn't restart it"). The real cause of the
         // earlier "not ducking enough" was the FLAPPING (focus dropped between every prompt → music popped
-        // back to full mid-turn), which the release-hold above fixes — so the duck is now continuous, which
+        // back to full mid-turn), which the release-hold above fixes - so the duck is now continuous, which
         // is what actually reads as "ducked", without the pause-and-never-resume risk. (Duck DEPTH is set by
         // the OS/player and isn't tunable via the focus API; pause is the only thing deeper, and its resume
-        // is unreliable — so continuous MAY_DUCK is the safe answer.)
+        // is unreliable - so continuous MAY_DUCK is the safe answer.)
         val req = focusRequest ?: run {
             val attrs = AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
@@ -704,7 +704,7 @@ class VoiceGuide @Inject constructor(
                 .build()
                 .also { focusRequest = it }
         }
-        // Track whether we actually got focus — a FAILED request means the media app never ducked
+        // Track whether we actually got focus - a FAILED request means the media app never ducked
         // (Vela used to speak over full-volume audio and never know); GRANTED or DELAYED both hold.
         focusHeld = am.requestAudioFocus(req) != AudioManager.AUDIOFOCUS_REQUEST_FAILED
     }
@@ -727,4 +727,4 @@ class VoiceGuide @Inject constructor(
     }
 }
 // (Road-abbreviation → spoken-form expansion moved to EnNavStrings.expandForSpeech in core/i18n, so it's
-//  English-scoped and opt-in — other languages leave road names untouched.)
+//  English-scoped and opt-in - other languages leave road names untouched.)

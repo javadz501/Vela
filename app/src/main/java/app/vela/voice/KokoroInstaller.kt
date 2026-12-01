@@ -24,7 +24,7 @@ class KokoroInstaller @Inject constructor(
     @ApplicationContext private val context: Context,
     http: OkHttpClient,
 ) {
-    // The shared client caps a whole CALL at 12 s to bound a hung scrape — but that also kills a
+    // The shared client caps a whole CALL at 12 s to bound a hung scrape - but that also kills a
     // multi-tens-of-MB model download (it can't finish the body in 12 s). Derive a download client with
     // NO overall call timeout; a generous per-read socket timeout still catches a truly stalled connection.
     private val downloadHttp: OkHttpClient = http.newBuilder()
