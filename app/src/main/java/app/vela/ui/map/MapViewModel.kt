@@ -362,7 +362,6 @@ data class MapUiState(
     val arrivedSeconds: Double = 0.0,
     val status: String? = null,
     val statusVoiceAction: Boolean = false, // status is a voice problem -> show the Get-a-voice pill
-    val statusOpensTtsSettings: Boolean = false, // the pill opens the SYSTEM voice settings, not Vela's library
     val statusVoiceDownloadId: String? = null, // the pill downloads THIS voice (the language's recommended one)
     val statusAutoMs: Long? = null, // the card drains a bar over this and dismisses itself; null = stays until dismissed
     val voiceDownloadPct: Float? = null, // 0f..1f while the neural-voice model downloads; null = idle
@@ -8113,7 +8112,7 @@ class MapViewModel @Inject constructor(
         val vol = v.coerceIn(0.2f, 3.0f)
         settingsPrefs.edit().putFloat("voice_volume", vol).apply()
         voice.setVolume(vol)
-        voice.speak(appContext.getString(R.string.mapvm_voice_sample), interrupt = true)
+        voice.test()
     }
 
     fun setVoiceSpeed(delta: Float) {
@@ -8122,7 +8121,7 @@ class MapViewModel @Inject constructor(
         settingsPrefs.edit().putFloat("voice_speed", s).apply()
         voice.setRate(s) // PiperSynth reads the persisted speed for each utterance
         _state.update { it.copy(voiceSpeed = s) }
-        voice.speak(appContext.getString(R.string.mapvm_voice_sample), interrupt = true)
+        voice.test()
     }
 
     // ---- Voice library (the in-app Piper voice browser) --------------------------------------------
@@ -8295,7 +8294,7 @@ class MapViewModel @Inject constructor(
         piperSynth.reloadVoice() // THE build of the new voice (race-free; runs first on the worker)
         setVoiceEngine(VoiceEngine(VelaPiper.ENGINE_ID, VelaPiper.LABEL)) // route VoiceGuide→neural + persist engine
         refreshInstalledVoices() // selectedVoiceId + per-voice speaker for the variant UI
-        if (audition) voice.speak(appContext.getString(R.string.mapvm_voice_sample), interrupt = true)
+        if (audition) voice.test()
     }
 
     /** Remove the sole supported Persian Piper model. The worker releases native resources before unlinking files. */
@@ -8330,15 +8329,15 @@ class MapViewModel @Inject constructor(
 
     /** A status banner that **auto-clears** after a few seconds (unlike [showStatus],
      *  which stays until dismissed) — for transient feedback like a finished download. */
-    fun flashStatus(msg: String, millis: Long = 4500L, voiceAction: Boolean = false, ttsSettings: Boolean = false, voiceDownloadId: String? = null) {
+    fun flashStatus(msg: String, millis: Long = 4500L, voiceAction: Boolean = false, voiceDownloadId: String? = null) {
         statusJob?.cancel()
         _state.update {
-            it.copy(status = msg, statusVoiceAction = voiceAction, statusOpensTtsSettings = ttsSettings, statusVoiceDownloadId = voiceDownloadId, statusAutoMs = millis)
+            it.copy(status = msg, statusVoiceAction = voiceAction, statusVoiceDownloadId = voiceDownloadId, statusAutoMs = millis)
         }
         statusJob = viewModelScope.launch {
             delay(millis)
             _state.update {
-                if (it.status == msg) it.copy(status = null, statusVoiceAction = false, statusOpensTtsSettings = false, statusVoiceDownloadId = null, statusAutoMs = null) else it
+                if (it.status == msg) it.copy(status = null, statusVoiceAction = false, statusVoiceDownloadId = null, statusAutoMs = null) else it
             }
         }
     }
@@ -8389,7 +8388,7 @@ class MapViewModel @Inject constructor(
     }
 
     fun clearStatus() = _state.update {
-        it.copy(status = null, statusVoiceAction = false, statusOpensTtsSettings = false, statusVoiceDownloadId = null, statusAutoMs = null)
+        it.copy(status = null, statusVoiceAction = false, statusVoiceDownloadId = null, statusAutoMs = null)
     }
 
     /** A heads-up card that DISMISSES ITSELF after [STATUS_AUTO_MS] with a draining bar (user
@@ -8397,7 +8396,7 @@ class MapViewModel @Inject constructor(
      *  ([voiceAction]) stays. */
     fun showStatus(msg: String, voiceAction: Boolean = false) = _state.update {
         it.copy(
-            status = msg, statusVoiceAction = voiceAction, statusOpensTtsSettings = false, statusVoiceDownloadId = null,
+            status = msg, statusVoiceAction = voiceAction, statusVoiceDownloadId = null,
             statusAutoMs = if (voiceAction) null else STATUS_AUTO_MS,
         )
     }

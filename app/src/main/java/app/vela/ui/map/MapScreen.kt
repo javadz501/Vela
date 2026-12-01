@@ -2698,12 +2698,9 @@ fun MapScreen(
                         body = msg,
                         actionLabel = stringResource(R.string.mapscreen_dismiss),
                         onAction = vm::clearStatus,
-                        // A voice problem carries its fix. Normally a pill straight to Vela's voice
-                        // library; for a language with no Vela voice (Japanese) it opens the phone's
-                        // own voice settings instead, where the user can add a system voice.
+                        // A voice problem offers the matching in-app Piper download.
                         autoMs = state.statusAutoMs,
                         pillLabel = when {
-                            state.statusOpensTtsSettings -> stringResource(R.string.mapscreen_system_voices)
                             voiceDl != null -> app.vela.core.voice.PiperCatalog.byId(voiceDl)
                                 ?.let { v -> stringResource(R.string.mapscreen_download_voice, v.displayName, v.sizeMb) }
                                 ?: stringResource(R.string.mapscreen_get_voice)
@@ -2713,24 +2710,6 @@ fun MapScreen(
                         onPill = when {
                             voiceDl != null -> {
                                 { vm.clearStatus(); vm.downloadVoice(voiceDl) }
-                            }
-                            state.statusOpensTtsSettings -> {
-                                {
-                                    vm.clearStatus()
-                                    runCatching {
-                                        context.startActivity(
-                                            Intent("com.android.settings.TTS_SETTINGS")
-                                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                                        )
-                                    }.onFailure {
-                                        runCatching {
-                                            context.startActivity(
-                                                Intent(android.provider.Settings.ACTION_SETTINGS)
-                                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                                            )
-                                        }
-                                    }
-                                }
                             }
                             state.statusVoiceAction -> {
                                 { vm.clearStatus(); onOpenVoiceSettings() }
