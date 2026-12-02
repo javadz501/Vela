@@ -189,17 +189,15 @@ android {
         }
     }
 
-    // One APK per chip type (2026-09-23, `-PabiSplits`, turned on in CI by the ABI_SPLITS repo
-    // variable). Each output adds its chip's digit to the versionCode (ApkChoice.TAGS order:
-    // armv7 1, arm64 2, x86 3, x86_64 4; the all-in-one APK keeps 0), so the F-Droid repo sees
-    // distinct codes and moving from the all-in-one APK to a chip APK of the same build is an
-    // upgrade. Without the flag the build is the single all-in-one APK, as before.
+    // ABI split builds publish only device-specific APKs; no universal APK is generated.
+    // Each output adds its chip's digit to the versionCode (ApkChoice.TAGS order:
+    // armv7 1, arm64 2, x86 3, x86_64 4), so each architecture has a distinct code.
     splits {
         abi {
             isEnable = project.hasProperty("abiSplits")
             reset()
             include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
-            isUniversalApk = true
+            isUniversalApk = false
         }
     }
     buildTypes {

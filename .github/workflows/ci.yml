@@ -248,7 +248,7 @@ jobs:
           printf 'CLI verified branch and run commit: %s\n' "$GITHUB_SHA"
 
       - name: Archive current Persian build (immutable release)
-        # Preserve the universal APK and every ABI-specific APK for this exact source revision.
+        # Archive exactly one APK for each supported ABI.
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/persian'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -258,12 +258,11 @@ jobs:
           CODE="${{ steps.ver.outputs.code }}"
           ARCHIVE_TAG="persian-v${VER}"
           mapfile -t STAGED_APKS < <(bash scripts/stage-apks.sh vela-maps-persian vela-maps-persian.apk)
-          cp vela-maps-persian-all.apk vela-maps-persian.apk
-          RELEASE_APKS=(vela-maps-persian.apk vela-maps-persian-arm64.apk vela-maps-persian-armv7.apk vela-maps-persian-x86.apk vela-maps-persian-x86_64.apk)
+          RELEASE_APKS=(vela-maps-persian-armv7.apk vela-maps-persian-arm64.apk vela-maps-persian-x86.apk vela-maps-persian-x86_64.apk)
           for apk in "${RELEASE_APKS[@]}"; do
             test -s "$apk"
           done
-          NOTES="$(printf 'Persian preview build — universal APK plus ABI-specific APKs (armeabi-v7a, arm64-v8a, x86, x86_64). This fork uses applicationId app.vela.fork and its established signing identity.\n\nversionName: %s\nversionCode: %s\narchitectures: universal, armeabi-v7a, arm64-v8a, x86, x86_64\ncommit: %s\n' "$VER" "$CODE" "$GITHUB_SHA")"
+          NOTES="$(printf 'Persian preview build — ABI-specific APKs only (armeabi-v7a, arm64-v8a, x86, x86_64). This fork uses applicationId app.vela.fork and its established signing identity.\n\nversionName: %s\nversionCode: %s\narchitectures: armeabi-v7a, arm64-v8a, x86, x86_64\ncommit: %s\n' "$VER" "$CODE" "$GITHUB_SHA")"
           META="$RUNNER_TEMP/persian-archive-current.json"
           ARCHIVE_URL="https://api.github.com/repos/$GITHUB_REPOSITORY/releases/tags/$ARCHIVE_TAG"
           if curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$ARCHIVE_URL" -o "$META"; then
@@ -278,7 +277,7 @@ jobs:
               echo "::error::Immutable archive $ARCHIVE_TAG points to a different commit. Refusing to overwrite it."
               exit 1
             fi
-            echo "Immutable archive $ARCHIVE_TAG already contains all five APKs for this commit."
+            echo "Immutable archive $ARCHIVE_TAG already contains all four ABI APKs for this commit."
           else
             gh release create "$ARCHIVE_TAG" "${RELEASE_APKS[@]}" \
               --repo "$GITHUB_REPOSITORY" \
@@ -288,80 +287,8 @@ jobs:
               --notes "$NOTES"
           fi
 
-      - name: Preserve previous rolling Persian APK
-        # Tag protection prevents retargeting the legacy rolling tag. Preserve its exact APK
-        # as a clearly named asset on the current immutable release instead.
-        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/persian'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          META="$RUNNER_TEMP/persian-rolling-release.json"
-          ROLLING_URL="https://api.github.com/repos/$GITHUB_REPOSITORY/releases/tags/persian"
-          if ! curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$ROLLING_URL" -o "$META"; then
-            echo "No previous rolling Persian release exists; skipping legacy APK preservation."
-            exit 0
-          fi
-
-          PREV_NOTES="$(jq -r '.body // empty' "$META")"
-          PREV_SHA="$(printf '%s\n' "$PREV_NOTES" | sed -n 's/^commit: //p' | head -n1)"
-          PREV_VERSION="$(printf '%s\n' "$PREV_NOTES" | sed -n 's/^versionName: //p' | head -n1)"
-          PREV_APK_URL="$(jq -r '.assets[] | select(.name == "vela-maps-persian.apk") | .browser_download_url' "$META")"
-          if [[ ! "$PREV_VERSION" =~ ^0\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]] || \
-             [[ ! "$PREV_SHA" =~ ^[0-9a-f]{40}$ ]] || \
-             [ -z "$PREV_APK_URL" ] || [ "$PREV_APK_URL" = "null" ]; then
-            echo "::error::Previous rolling release metadata is incomplete. Refusing to discard the old APK."
-            exit 1
-          fi
-
-          DOWNLOAD_DIR="$RUNNER_TEMP/persian-previous-apk"
-          mkdir -p "$DOWNLOAD_DIR"
-          gh release download persian --repo "$GITHUB_REPOSITORY" --pattern "vela-maps-persian.apk" --dir "$DOWNLOAD_DIR" --clobber
-          test -s "$DOWNLOAD_DIR/vela-maps-persian.apk"
-
-          CURRENT_TAG="persian-v${{ steps.ver.outputs.name }}"
-          CURRENT_URL="https://api.github.com/repos/$GITHUB_REPOSITORY/releases/tags/$CURRENT_TAG"
-          CURRENT_META="$RUNNER_TEMP/persian-current-archive.json"
-          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$CURRENT_URL" -o "$CURRENT_META"
-          CURRENT_RELEASE_ID="$(jq -r '.id // empty' "$CURRENT_META")"
-          if [[ ! "$CURRENT_RELEASE_ID" =~ ^[0-9]+$ ]]; then
-            echo "::error::Current immutable Persian release is unavailable."
-            exit 1
-          fi
-
-          LEGACY_ASSET="vela-maps-persian-${PREV_VERSION}.apk"
-          if jq -e --arg name "$LEGACY_ASSET" '[.assets[].name] | any(. == $name)' "$CURRENT_META" >/dev/null; then
-            echo "Legacy APK $LEGACY_ASSET is already preserved."
-          else
-            curl --fail-with-body --silent --show-error \
-              --request POST \
-              --header "Authorization: Bearer $GH_TOKEN" \
-              --header "Accept: application/vnd.github+json" \
-              --header "Content-Type: application/vnd.android.package-archive" \
-              --data-binary "@$DOWNLOAD_DIR/vela-maps-persian.apk" \
-              "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$CURRENT_RELEASE_ID/assets?name=$LEGACY_ASSET" \
-              --output "$RUNNER_TEMP/persian-legacy-upload.json"
-            test "$(jq -r '.name' "$RUNNER_TEMP/persian-legacy-upload.json")" = "$LEGACY_ASSET"
-            test "$(jq -r '.state' "$RUNNER_TEMP/persian-legacy-upload.json")" = "uploaded"
-          fi
-
-          # Remove only the malformed archive created by the earlier attempt, after its APK is safe.
-          BAD_ARCHIVE_URL="https://api.github.com/repos/$GITHUB_REPOSITORY/releases/tags/persian-v$PREV_VERSION"
-          BAD_ARCHIVE_META="$RUNNER_TEMP/persian-malformed-archive.json"
-          if curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$BAD_ARCHIVE_URL" -o "$BAD_ARCHIVE_META"; then
-            BAD_TARGET="$(jq -r '.target_commitish // empty' "$BAD_ARCHIVE_META")"
-            BAD_ID="$(jq -r '.id // empty' "$BAD_ARCHIVE_META")"
-            if [ "$BAD_TARGET" != "$PREV_SHA" ] && [[ "$BAD_ID" =~ ^[0-9]+$ ]]; then
-              if gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/$BAD_ID"; then
-                echo "Removed the incorrectly targeted legacy release; the original APK is preserved as $LEGACY_ASSET."
-              else
-                echo "::warning::Could not remove the incorrectly targeted legacy release; the original APK is preserved as $LEGACY_ASSET."
-              fi
-            fi
-          fi
-
       - name: Publish persian branch build (rolling release)
-        # The stable download name is the universal APK; four additional assets target each source ABI.
+        # Publish exactly one APK for each supported ABI; no universal APK.
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/persian'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -370,12 +297,11 @@ jobs:
           VER="${{ steps.ver.outputs.name }}"
           CODE="${{ steps.ver.outputs.code }}"
           mapfile -t STAGED_APKS < <(bash scripts/stage-apks.sh vela-maps-persian vela-maps-persian.apk)
-          cp vela-maps-persian-all.apk vela-maps-persian.apk
-          RELEASE_APKS=(vela-maps-persian.apk vela-maps-persian-arm64.apk vela-maps-persian-armv7.apk vela-maps-persian-x86.apk vela-maps-persian-x86_64.apk)
+          RELEASE_APKS=(vela-maps-persian-armv7.apk vela-maps-persian-arm64.apk vela-maps-persian-x86.apk vela-maps-persian-x86_64.apk)
           for apk in "${RELEASE_APKS[@]}"; do
             test -s "$apk"
           done
-          NOTES="$(printf 'Persian preview build — universal APK plus ABI-specific APKs (armeabi-v7a, arm64-v8a, x86, x86_64). This fork is signed with its established keystore and is not update-compatible with the official upstream Vela signing key. This fork uses applicationId app.vela.fork and can be installed alongside official Vela. App data and offline downloads remain separate. UI localization is in progress and untranslated strings fall back to English. Persian navigation uses phone TTS when no Persian neural voice is installed.\n\nversionName: %s\nversionCode: %s\narchitectures: universal, armeabi-v7a, arm64-v8a, x86, x86_64\ncommit: %s\n' "$VER" "$CODE" "$GITHUB_SHA")"
+          NOTES="$(printf 'Persian preview build — ABI-specific APKs only (armeabi-v7a, arm64-v8a, x86, x86_64). This fork is signed with its established keystore and is not update-compatible with the official upstream Vela signing key. This fork uses applicationId app.vela.fork and can be installed alongside official Vela. App data and offline downloads remain separate. UI localization is in progress and untranslated strings fall back to English. Persian navigation uses phone TTS when no Persian neural voice is installed.\n\nversionName: %s\nversionCode: %s\narchitectures: armeabi-v7a, arm64-v8a, x86, x86_64\ncommit: %s\n' "$VER" "$CODE" "$GITHUB_SHA")"
 
           ROLLING_META="$RUNNER_TEMP/persian-rolling-publish.json"
           ROLLING_URL="https://api.github.com/repos/$GITHUB_REPOSITORY/releases/tags/persian"
@@ -390,6 +316,14 @@ jobs:
             -f name="Vela Persian Preview Build" \
             -f body="$NOTES" \
             -F prerelease=true
+
+          # Remove legacy universal assets from the rolling release.
+          for obsolete in vela-maps-persian.apk vela-maps-persian-all.apk; do
+            OBSOLETE_ID="$(jq -r --arg name "$obsolete" '.assets[] | select(.name == $name) | .id' "$ROLLING_META" | head -n1)"
+            if [[ "$OBSOLETE_ID" =~ ^[0-9]+$ ]]; then
+              gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$OBSOLETE_ID"
+            fi
+          done
 
           for apk in "${RELEASE_APKS[@]}"; do
             ASSET_ID="$(jq -r --arg name "$apk" '.assets[] | select(.name == $name) | .id' "$ROLLING_META" | head -n1)"
@@ -420,9 +354,10 @@ jobs:
           test "$(jq -r '.tag_name' "$RELEASE_META")" = "persian"
           test "$(jq -r '.prerelease' "$RELEASE_META")" = "true"
           grep -Fq "commit: $GITHUB_SHA" <(jq -r '.body' "$RELEASE_META")
+          jq -e '[.assets[].name] | any(. == "vela-maps-persian.apk" or . == "vela-maps-persian-all.apk") | not' "$RELEASE_META" >/dev/null
           mkdir -p "$RUNNER_TEMP/persian-release-check"
           apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n1)"
-          for apk in vela-maps-persian.apk vela-maps-persian-arm64.apk vela-maps-persian-armv7.apk vela-maps-persian-x86.apk vela-maps-persian-x86_64.apk; do
+          for apk in vela-maps-persian-armv7.apk vela-maps-persian-arm64.apk vela-maps-persian-x86.apk vela-maps-persian-x86_64.apk; do
             APK_URL="$(jq -r --arg name "$apk" '.assets[] | select(.name == $name) | .browser_download_url' "$RELEASE_META")"
             test -n "$APK_URL" && [ "$APK_URL" != "null" ]
             gh release download persian --repo "$GITHUB_REPOSITORY" --pattern "$apk" --dir "$RUNNER_TEMP/persian-release-check" --clobber
