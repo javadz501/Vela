@@ -210,7 +210,7 @@ jobs:
           -PappVersionName=${{ steps.ver.outputs.name }}
           -PappVersionCode=${{ steps.ver.outputs.code }}
           -PmaptilerKey=${{ secrets.MAPTILER_KEY }}
-          ${{ (github.ref == 'refs/heads/persian' || vars.ABI_SPLITS == 'true') && '-PabiSplits' || '' }}
+          -PabiSplits
 
       - name: Verify APK package and signing identity
         run: |
