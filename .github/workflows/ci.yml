@@ -262,7 +262,7 @@ jobs:
           for apk in "${RELEASE_APKS[@]}"; do
             test -s "$apk"
           done
-          NOTES="$(printf 'Persian preview build — ABI-specific APKs only (armeabi-v7a, arm64-v8a, x86, x86_64). This fork uses applicationId app.vela.fork and its established signing identity.\n\nversionName: %s\nversionCode: %s\narchitectures: armeabi-v7a, arm64-v8a, x86, x86_64\ncommit: %s\n' "$VER" "$CODE" "$GITHUB_SHA")"
+          NOTES="$(printf 'Persian preview build - ABI-specific APKs only (armeabi-v7a, arm64-v8a, x86, x86_64). This fork uses applicationId app.vela.fork and its established signing identity.\n\nversionName: %s\nversionCode: %s\narchitectures: armeabi-v7a, arm64-v8a, x86, x86_64\ncommit: %s\n' "$VER" "$CODE" "$GITHUB_SHA")"
           META="$RUNNER_TEMP/persian-archive-current.json"
           ARCHIVE_URL="https://api.github.com/repos/$GITHUB_REPOSITORY/releases/tags/$ARCHIVE_TAG"
           if curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$ARCHIVE_URL" -o "$META"; then
@@ -301,7 +301,7 @@ jobs:
           for apk in "${RELEASE_APKS[@]}"; do
             test -s "$apk"
           done
-          NOTES="$(printf 'Persian preview build — ABI-specific APKs only (armeabi-v7a, arm64-v8a, x86, x86_64). This fork is signed with its established keystore and is not update-compatible with the official upstream Vela signing key. This fork uses applicationId app.vela.fork and can be installed alongside official Vela. App data and offline downloads remain separate. UI localization is in progress and untranslated strings fall back to English. Persian navigation uses phone TTS when no Persian neural voice is installed.\n\nversionName: %s\nversionCode: %s\narchitectures: armeabi-v7a, arm64-v8a, x86, x86_64\ncommit: %s\n' "$VER" "$CODE" "$GITHUB_SHA")"
+          NOTES="$(printf 'Persian preview build - ABI-specific APKs only (armeabi-v7a, arm64-v8a, x86, x86_64). This fork is signed with its established keystore and is not update-compatible with the official upstream Vela signing key. This fork uses applicationId app.vela.fork and can be installed alongside official Vela. App data and offline downloads remain separate. UI localization is in progress and untranslated strings fall back to English. Persian navigation uses phone TTS when no Persian neural voice is installed.\n\nversionName: %s\nversionCode: %s\narchitectures: armeabi-v7a, arm64-v8a, x86, x86_64\ncommit: %s\n' "$VER" "$CODE" "$GITHUB_SHA")"
 
           ROLLING_META="$RUNNER_TEMP/persian-rolling-publish.json"
           ROLLING_URL="https://api.github.com/repos/$GITHUB_REPOSITORY/releases/tags/persian"
