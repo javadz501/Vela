@@ -31,7 +31,7 @@
     <string name="map_layers_details">جزئیات نقشه</string>
     <string name="map_layers_places_title">نشانگر مکان‌ها</string>
     <string name="map_layers_satellite">ماهواره‌ای</string>
-    <string name="map_layers_terrain">پستی‌وبلندی زمین</string>
+    <string name="map_layers_terrain">پستی و بلندی زمین</string>
     <string name="map_layers_traffic">ترافیک</string>
     <string name="map_layers_transit">خطوط حمل‌ونقل عمومی</string>
     <string name="map_layers_type">نوع نقشه</string>
@@ -208,7 +208,7 @@
     <string name="place_transit_now">در حال حرکت</string>
     <string name="place_transit_prefer">ترجیح</string>
     <string name="place_transit_route">مسیر</string>
-    <string name="place_transit_scheduled">برنامه‌ریزی‌شده</string>
+    <string name="place_transit_scheduled">برنامه‌ریزی شده</string>
     <string name="place_transit_subway">مترو</string>
     <string name="place_transit_tickets">بلیط و اطلاعات</string>
     <string name="place_transit_train">قطار</string>
@@ -248,7 +248,7 @@
     <string name="settings_building_debug">اشکال‌زدایی لایه ساختمان</string>
     <string name="settings_building_debug_hint">وضعیت تکمیل ساختمان‌ها را با نشان کوچکی روی نقشه نمایش می‌دهد. برای آزمایش است.</string>
     <string name="settings_building_overlay">تکمیل ساختمان‌های ناقص</string>
-    <string name="settings_building_overlay_hint">در حومه شهر، شکل ساختمان‌های جاافتاده در نقشه را ترسیم می‌کند. در مناطق متراکم به‌طور خودکار غیرفعال می‌شود.</string>
+    <string name="settings_building_overlay_hint">در حومه شهر، شکل ساختمان‌های جا افتاده در نقشه را ترسیم می‌کند. در مناطق متراکم به‌طور خودکار غیرفعال می‌شود.</string>
     <string name="settings_buildings_3d">ساختمان‌های سه‌بعدی</string>
     <string name="settings_buildings_3d_hint">در بزرگ‌نمایی نزدیک و هنگام کج بودن نقشه، ساختمان‌ها را برجسته می‌کند. خاموش کردن آن می‌تواند حرکت نقشه را در تلفن‌های قدیمی روان‌تر کند.</string>
     <string name="settings_car_blue">آبی</string>
@@ -259,7 +259,7 @@
     <string name="settings_category_chips">میان‌بر دسته‌بندی‌ها</string>
     <string name="settings_category_chips_button">یک دکمه</string>
     <string name="settings_category_chips_hidden">پنهان</string>
-    <string name="settings_category_chips_hint">دکمه‌های رستوران، کافه، سوخت و موارد دیگر زیر نوار جست‌وجو. ترتیب آن‌ها در بخش جست‌وجو تنظیم می‌شود.</string>
+    <string name="settings_category_chips_hint">دکمه‌های رستوران، کافه، جایگاه سوخت و موارد دیگر زیر نوار جست‌وجو. ترتیب آن‌ها در بخش جست‌وجو تنظیم می‌شود.</string>
     <string name="settings_category_chips_row">ردیفی</string>
     <string name="settings_clock">ساعت</string>
     <string name="settings_clock_12">۱۲ ساعته</string>
@@ -268,7 +268,7 @@
     <string name="settings_contacts_search">جست‌وجو در مخاطبان</string>
     <string name="settings_contacts_search_hint">با نوشتن نام مخاطب، نشانی‌های ذخیره‌شده همراه عکس و برچسب نشانی پیشنهاد می‌شوند. مخاطبان روی همین تلفن می‌مانند.</string>
     <string name="settings_demo_drive">شبیه‌سازی رانندگی</string>
-    <string name="settings_demo_drive_hint">با شروع، مسیر برنامه‌ریزی‌شده به‌جای GPS شبیه‌سازی می‌شود.</string>
+    <string name="settings_demo_drive_hint">با شروع، مسیر برنامه‌ریزی شده به‌جای GPS شبیه‌سازی می‌شود.</string>
     <string name="settings_details_retry">تلاش دوباره برای زمان‌های شلوغی</string>
     <string name="settings_details_retry_hint">گوگل اغلب زمان‌های شلوغی را در پاسخ اول نمی‌فرستد؛ Vela حداکثر دو بار دیگر درخواست می‌کند.</string>
     <string name="settings_directions_language">زبان راهنمای مسیر</string>
@@ -324,7 +324,7 @@
     <string name="settings_nav_north_up">شروع رانندگی با شمال رو به بالا</string>
     <string name="settings_nav_north_up_hint">هنگام رانندگی نقشه ثابت می‌ماند و شمال بالا است. با لمس قطب‌نما می‌توانید تغییر دهید.</string>
     <string name="settings_nav_tap_places">لمس مکان‌ها هنگام رانندگی (آزمایشی)</string>
-    <string name="settings_nav_tap_places_hint">هنگام مسیریابی، مکان‌های سوخت، غذا و شارژ روی نقشه می‌مانند. لمس اول پیشنهاد توقف می‌دهد و لمس دوم آن را اضافه می‌کند.</string>
+    <string name="settings_nav_tap_places_hint">هنگام مسیریابی، جایگاه‌های سوخت، غذا و شارژ روی نقشه می‌مانند. لمس اول پیشنهاد توقف می‌دهد و لمس دوم آن را اضافه می‌کند.</string>
     <string name="settings_nav_trace">ثبت روانی حرکت نقشه</string>
     <string name="settings_nav_trace_empty">هنوز گزارشی ثبت نشده است. ابتدا مسیریابی کنید.</string>
     <string name="settings_nav_trace_export">اشتراک‌گذاری گزارش حرکت نقشه</string>
@@ -413,7 +413,7 @@
     <string name="settings_theme_dark">تاریک</string>
     <string name="settings_theme_light">روشن</string>
     <string name="settings_title">تنظیمات</string>
-    <string name="settings_topography">نمایش پستی‌وبلندی زمین</string>
+    <string name="settings_topography">نمایش پستی و بلندی زمین</string>
     <string name="settings_topography_hint">تپه‌ها و کوه‌ها را روی نقشه سایه‌گذاری می‌کند.</string>
     <string name="settings_traffic_lights">راهنمای چراغ راهنمایی</string>
     <string name="settings_traffic_lights_hint">عبارت صوتی برای عبور از چراغ و سپس گردش؛ فقط انگلیسی و به‌طور پیش‌فرض خاموش است.</string>
@@ -626,7 +626,7 @@
     <string name="settings_parking_button">دکمهٔ پارک</string>
     <string name="settings_parking_button_hint">دکمهٔ P روی نقشه که محل پارک خودرو را ذخیره می‌کند. در حالت خاموش، فقط وقتی محل پارک ذخیره شده باشد نمایش داده می‌شود.</string>
     <string name="settings_two_finger_tilt">کج‌کردن نقشه با دو انگشت</string>
-    <string name="settings_two_finger_tilt_hint">برای سه‌بعدی‌کردن نقشه، دو انگشت را به بالا یا پایین بکشید. در حالت خاموش، حرکت نیشگونی فقط بزرگ‌نمایی می‌کند.</string>
+    <string name="settings_two_finger_tilt_hint">برای سه‌بعدی کردن نقشه، دو انگشت را به بالا یا پایین بکشید. در حالت خاموش، حرکت نیشگونی فقط بزرگ‌نمایی می‌کند.</string>
     <string name="settings_keep_north_up">همیشه شمال رو به بالا باشد</string>
     <string name="settings_keep_north_up_hint">نقشه هرگز نمی‌چرخد؛ چرخش دو‌انگشتی غیرفعال می‌شود و هنگام رانندگی نیز شمال همیشه بالا می‌ماند.</string>
     <string name="settings_start_view">نمای آغازین نقشه</string>
@@ -680,11 +680,11 @@
     <string name="settings_import_unreadable">بازکردن این فایل ممکن نیست.</string>
     <string name="settings_import_wrong_format">هیچ مکانی در این فایل پیدا نشد. Vela فایل‌های صادرشدهٔ خودش و فایل‌های GPX، KML یا GeoJSON ذخیره‌شده از برنامه‌های نقشهٔ دیگر را می‌خواند.</string>
     <string name="settings_import_wrong_format_named">هیچ مکانی در فایل %1$s پیدا نشد.</string>
-    <string name="settings_lists_import_is_places">این فایل شامل مکان‌های ذخیره‌شده است، نه فهرست‌ها. آن را از مسیر تنظیمات ← مکان‌های ذخیره‌شده ← درون‌ریزی اضافه کنید.</string>
+    <string name="settings_lists_import_is_places">این فایل شامل مکان‌های ذخیره‌شده است، نه فهرست‌ها. برای وارد کردن آن، به تنظیمات ← مکان‌های ذخیره‌شده بروید.</string>
     <string name="settings_import_no_picker">در این دستگاه انتخاب‌گر فایل موجود نیست؛ بنابراین نمی‌توان فایلی انتخاب کرد.</string>
     <string name="settings_no_saved_places">هنوز مکانی ذخیره نشده است</string>
-    <string name="settings_export">برون‌بری</string>
-    <string name="settings_import">درون‌ریزی</string>
+    <string name="settings_export">صادر کردن</string>
+    <string name="settings_import">وارد کردن</string>
     <string name="settings_data_privacy_hint">Vela مستقیماً از همین دستگاه با نشانی‌های عمومی Google ارتباط می‌گیرد: بدون سرور میانی، حساب کاربری یا کلید API. Google نشانی IP، عبارت جست‌وجو و محدودهٔ نقشهٔ شما را می‌بیند، نه هویتتان را.</string>
     <string name="settings_map_places">مکان‌ها روی نقشه</string>
     <string name="settings_house_numbers">شمارهٔ پلاک ساختمان‌ها</string>
@@ -693,7 +693,7 @@
     <string name="settings_house_numbers_far">در بزرگ‌نمایی کمتر</string>
     <string name="settings_house_numbers_hint">شمارهٔ پلاک‌ها از OpenStreetMap و در آمریکا از OpenAddresses دریافت می‌شوند. اگر هیچ‌کدام برای ساختمانی شماره‌ای ثبت نکرده باشند، شماره‌ای نمایش داده نمی‌شود؛ هرچند جست‌وجو همچنان نشانی را از طریق Google پیدا می‌کند.</string>
     <string name="settings_show_pois">نمایش مکان‌ها</string>
-    <string name="settings_show_pois_hint">نماد کسب‌وکارها و مکان‌ها روی نقشه. در حالت خاموش، نقشه خلوت می‌ماند؛ مکان‌های جست‌وجوشده همچنان نمایش داده می‌شوند.</string>
+    <string name="settings_show_pois_hint">نماد کسب‌وکارها و مکان‌ها روی نقشه. در حالت خاموش، نقشه خلوت می‌ماند؛ مکان‌های جست‌وجو شده همچنان نمایش داده می‌شوند.</string>
     <string name="settings_places_source">منبع نماد مکان‌ها روی نقشه</string>
     <string name="settings_places_source_open">داده‌های Vela</string>
     <string name="settings_places_source_google">Google</string>
@@ -1197,7 +1197,7 @@
     <string name="settings_maps_links_open">تنظیمات باز کردن پیش‌فرض</string>
     <string name="settings_google_free_links_hint">یک پیوند کوتاه Google Maps (maps.app.goo.gl) نشان نمی‌دهد به کجا اشاره می‌کند. با روشن بودن این گزینه، Vela یک بار و بدون کوکی از کوتاه‌کننده پیوند گوگل استعلام می‌گیرد و مکان را با منابع باز باز می‌کند. پیوندهای کامل google.com/maps بدون پرسش باز می‌شوند. فهرست‌های اشتراکی همچنان به گوگل نیاز دارند.</string>
     <string name="map_mymap_failed">باز کردن آن نقشه سفارشی ممکن نشد. ممکن است از طریق پیوند به اشتراک گذاشته نشده باشد.</string>
-    <string name="map_import_failed">درون‌ریزی آن فهرست ممکن نشد. پیوند را بررسی کنید و دوباره تلاش کنید.</string>
+    <string name="map_import_failed">وارد کردن آن فهرست ممکن نشد. پیوند را بررسی کنید و دوباره تلاش کنید.</string>
     <string name="place_clear_parking">پاک کردن محل پارک</string>
     <string name="parking_history_title">تاریخچه پارک</string>
     <string name="parking_history_clear_all">پاک کردن همه</string>
@@ -1264,13 +1264,13 @@
     <string name="settings_voice_volume_loudest">بلندترین</string>
     <string name="settings_voice_volume_hint">میزان بلندی پخش جهت‌های صوتی روی صدای رسانه شما. سطوح بلندتر مخصوص صدای Vela هستند؛ صدای سیستم را فقط می‌توان ملایم‌تر کرد.</string>
     <string name="place_avoid_not_honored">این مسیرها ممکن است همچنان شامل عوارضی، بزرگراه‌ها یا کشتی‌های مسافربری باشند: امکان دسترسی به گوگل برای دور زدن آن‌ها وجود نداشت و مسیریاب باز نیز قادر به این کار نیست. در محدوده دانلودشده، Vela به‌صورت آفلاین از آن‌ها پرهیز می‌کند.</string>
-    <string name="settings_lists_export_hint">از فهرست‌های خود در یک فایل نسخهٔ پشتیبان تهیه کنید یا آن‌ها را روی دستگاه دیگری بازیابی کنید. درون‌ریزی همچنین فهرستی از پوشهٔ Saved در Google Takeout را می‌پذیرد (یک فایل CSV برای هر فهرست)؛ هر مکان موجود در آن جست‌وجو می‌شود، بنابراین به اتصال اینترنت نیاز دارد.</string>
-    <string name="settings_lists_imported">%1$d فهرست درون‌ریزی شد</string>
-    <string name="settings_takeout_list_default">فهرست درون‌ریزی‌شده</string>
+    <string name="settings_lists_export_hint">از فهرست‌های خود در یک فایل نسخهٔ پشتیبان تهیه کنید یا آن‌ها را روی دستگاه دیگری بازیابی کنید. همچنین می‌توانید فهرستی از پوشهٔ Saved در Google Takeout را وارد کنید (یک فایل CSV برای هر فهرست)؛ هر مکان موجود در آن جست‌وجو می‌شود، بنابراین به اتصال اینترنت نیاز دارد.</string>
+    <string name="settings_lists_imported">%1$d فهرست وارد شد</string>
+    <string name="settings_takeout_list_default">فهرست واردشده</string>
     <string name="settings_takeout_progress">در حال جستجوی مکان %1$d از %2$d</string>
     <string name="settings_takeout_imported_none">هیچ مکانی در آن فهرست یافت نشد، بنابراین «%1$s» ایجاد نشد.</string>
-    <string name="settings_takeout_busy">درون‌ریزی یک فهرست همچنان ادامه دارد؛ ابتدا منتظر بمانید تا تمام شود.</string>
-    <string name="settings_places_imported">%1$d مکان درون‌ریزی شد</string>
+    <string name="settings_takeout_busy">وارد کردن یک فهرست همچنان ادامه دارد؛ ابتدا منتظر بمانید تا تمام شود.</string>
+    <string name="settings_places_imported">%1$d مکان وارد شد</string>
     <string name="settings_no_lists">هنوز فهرستی برای خروجی گرفتن وجود ندارد</string>
     <string name="mapvm_export_lists_subject">فهرست‌های Vela (%1$d)</string>
     <string name="mapvm_export_lists_chooser">خروجی گرفتن از فهرست‌ها</string>
@@ -1350,7 +1350,7 @@
     <string name="settings_map_colors_modern">مدرن</string>
     <string name="settings_map_colors_classic">کلاسیک</string>
     <string name="settings_map_colors_contrast">کنتراست بالا</string>
-    <string name="settings_map_colors_hint">سبک مدرن با پالت فعلی برنامه گوگل هماهنگ است. کلاسیک ظاهر پیشین Vela است: جاده‌های سفید، بزرگراه‌های زرد و سبزهای طبیعی. کنتراست یک نقشه شبانه با خیابان‌های گرم روی زمین اردوازی برای نگاه سریع روی پایه نگه‌دارنده است؛ در روز به سبک مدرن رسم می‌شود.</string>
+    <string name="settings_map_colors_hint">سبک مدرن با پالت فعلی برنامه گوگل هماهنگ است. کلاسیک ظاهر پیشین Vela است: جاده‌های سفید، بزرگراه‌های زرد و سبزهای طبیعی. کنتراست یک نقشه شبانه با خیابان‌های گرم روی زمین خاکستری مایل به آبی برای نگاه سریع روی پایه نگه‌دارنده است؛ در روز به سبک مدرن رسم می‌شود.</string>
     <string name="shortcut_home">خانه</string>
     <string name="shortcut_work">محل کار</string>
     <string name="settings_map_data">داده‌های نقشه</string>
@@ -1381,9 +1381,9 @@
     <string name="settings_cameras_group">دوربین‌ها</string>
     <string name="settings_road_alerts_group">هشدارهای جاده‌ای</string>
     <string name="settings_bridge_openings">باز شدن پل‌ها</string>
-    <string name="settings_bridge_openings_hint">در هلند، هنگام رسیدن شما اعلام می‌کند که پل متحرک مسیرتان باز است یا قرار است باز شود. زمان‌های باز شدن برنامه‌ریزی‌شده و زنده از داده‌های باز جاده‌ای NDW دریافت می‌شوند و فقط زمانی پرسیده می‌شوند که مسیرتان وارد هلند شود.</string>
+    <string name="settings_bridge_openings_hint">در هلند، هنگام رسیدن شما اعلام می‌کند که پل متحرک مسیرتان باز است یا قرار است باز شود. زمان‌های باز شدن برنامه‌ریزی شده و زنده از داده‌های باز جاده‌ای NDW دریافت می‌شوند و فقط زمانی پرسیده می‌شوند که مسیرتان وارد هلند شود.</string>
     <string name="nav_bridge_open_ahead">پل پیش رو باز است</string>
-    <string name="nav_bridge_opening_ahead">پل پیش رو: زمان برنامه‌ریزی‌شده برای باز شدن ساعت %1$s</string>
+    <string name="nav_bridge_opening_ahead">پل پیش رو: زمان برنامه‌ریزی شده برای باز شدن ساعت %1$s</string>
     <string name="settings_experiments">آزمایشی</string>
     <string name="settings_hub_places_sub">منبع، نمادهای نقشه، صفحات مکان</string>
     <string name="settings_hub_appearance_sub">پوسته، سبک نقشه، یکاها، زبان</string>
