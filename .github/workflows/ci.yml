@@ -18,7 +18,7 @@ on:
         type: boolean
         default: false
   push:
-    branches: [ main, canary, persian ]
+    branches: [ main, canary, persian, Vela ]
     # Docs-only pushes don't build or cut a nightly - nothing in the APK changed, and
     # every push was minting a release (a dozen doc commits on 2026-07-09 became a dozen
     # identical nightlies). A push that MIXES docs and code still builds: paths-ignore
@@ -47,7 +47,7 @@ on:
       - 'site/**'
 
 # `contents: write` is needed to publish channel releases. Publish steps are
-# restricted to main/canary/persian; pull requests never publish.
+# restricted to main/canary/persian/Vela; pull requests never publish.
 permissions:
   actions: read
   contents: write
@@ -241,7 +241,7 @@ jobs:
         run: |
           set -euo pipefail
           gh auth status
-          BRANCH_SHA="$(gh api "repos/$GITHUB_REPOSITORY/branches/persian" --jq '.commit.sha')"
+          BRANCH_SHA="$(gh api "repos/$GITHUB_REPOSITORY/branches/Vela" --jq '.commit.sha')"
           test "$BRANCH_SHA" = "$GITHUB_SHA"
           RUN_SHA="$(gh run view "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --json headSha --jq '.headSha')"
           test "$RUN_SHA" = "$GITHUB_SHA"
@@ -249,7 +249,7 @@ jobs:
 
       - name: Archive current Persian build (immutable release)
         # Archive exactly one APK for each supported ABI.
-        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/persian'
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/Vela'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -289,7 +289,7 @@ jobs:
 
       - name: Publish persian branch build (rolling release)
         # Publish exactly one APK for each supported ABI; no universal APK.
-        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/persian'
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/Vela'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -343,7 +343,7 @@ jobs:
           done
 
       - name: Verify published release with GitHub CLI
-        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/persian'
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/Vela'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
