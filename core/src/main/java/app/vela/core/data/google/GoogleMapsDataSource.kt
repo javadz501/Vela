@@ -204,6 +204,29 @@ class GoogleMapsDataSource @Inject constructor(
     private fun placeKey(p: Place) =
         p.featureId ?: "${p.name.lowercase()}|${(p.location.lat * 2000).toInt()}|${(p.location.lng * 2000).toInt()}"
 
+    /** Online fallback for Google refusals, transport failures, and parser drift. */
+    private suspend fun photonFallback(query: String, bias: LatLng?, lang: String?): List<Place> {
+        val locale = lang?.takeIf { it.isNotBlank() } ?: java.util.Locale.getDefault().language
+        val rankLang = if (locale in app.vela.core.data.PhotonGeocoder.LANGS) locale else "en"
+        return try {
+            val (ranked, nearby) = coroutineScope {
+                val rankedRequest = async(Dispatchers.IO) {
+                    app.vela.core.data.PhotonGeocoder.suggest(http, query, bias, rankLang, limit = 20, hardBox = false)
+                }
+                val nearbyRequest = async(Dispatchers.IO) {
+                    app.vela.core.data.PhotonGeocoder.suggest(http, query, bias, locale, limit = 10)
+                }
+                rankedRequest.await() to nearbyRequest.await()
+            }
+            (ranked + nearby).distinctBy { it.id }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            diag.record("search_fallback", "Photon fallback failed: ${e.javaClass.simpleName}: ${e.message}", "")
+            emptyList()
+        }
+    }
+
     override suspend fun search(query: String, near: LatLng?, spanMeters: Double?, rankFrom: LatLng?, lang: String?): SearchResult = io {
         // Without Google (NoGoogle): the OpenStreetMap geocoder answers, biased around the user.
         // It knows names and addresses, not categories; the downloaded place packs cover those
@@ -229,75 +252,90 @@ class GoogleMapsDataSource @Inject constructor(
             val places = (ranked + nearby).distinctBy { it.id }
             return@io SearchResult(query, places)
         }
-        session.ensure()
-        // Results are viewport-driven, so a location is required; callers
-        // normally pass the user's location, with a fallback for the rare null.
-        val viewport = near ?: DEFAULT_VIEWPORT
-        val cal = calibration.current()
-        val firstUrl = "${cal.searchEndpoint}&q=${query.enc()}&pb=${SearchPb.build(query, viewport, cal.searchPb, spanMeters).enc()}".localized(lang)
-        suspend fun page(offset: Int): List<Place> = searchPage(query, viewport, spanMeters, rankFrom, offset, cal, lang)
-        // NEARBY PASS (2026-09-13): Google's keyless ranking is prominence-heavy over the WHOLE
-        // window, so at town zoom the outlet next to the user loses its slot to better-known
-        // places across the visible area and misses all three pages; the ambient merge below
-        // only catches it when the category fan-out happened to hold it. A second request over
-        // a tight window around the user (the Google app weights distance the same way) leads
-        // the list. Only when the user is INSIDE the search window and that window is wider
-        // than the nearby one, so a search over another neighborhood or another city keeps
-        // Google's order for where the user is looking.
-        var focused = false
-        var focusPlace: Place? = null
-        var stripped = false
-        val nearbyWanted = rankFrom != null &&
-            (spanMeters == null || (rankFrom.distanceTo(viewport) <= spanMeters / 2 && spanMeters > NEARBY_SPAN_M * 1.5))
-        val (nearby, first) = kotlinx.coroutines.coroutineScope {
-            val n = async {
-                if (nearbyWanted) runCatching { searchPage(query, rankFrom!!, NEARBY_SPAN_M, rankFrom, 0, cal, lang) }.getOrDefault(emptyList())
-                else emptyList()
+        try {
+            session.ensure()
+            // Results are viewport-driven, so a location is required; callers
+            // normally pass the user's location, with a fallback for the rare null.
+            val viewport = near ?: DEFAULT_VIEWPORT
+            val cal = calibration.current()
+            val firstUrl = "${cal.searchEndpoint}&q=${query.enc()}&pb=${SearchPb.build(query, viewport, cal.searchPb, spanMeters).enc()}".localized(lang)
+            suspend fun page(offset: Int): List<Place> = searchPage(query, viewport, spanMeters, rankFrom, offset, cal, lang)
+            // NEARBY PASS (2026-09-13): Google's keyless ranking is prominence-heavy over the WHOLE
+            // window, so at town zoom the outlet next to the user loses its slot to better-known
+            // places across the visible area and misses all three pages; the ambient merge below
+            // only catches it when the category fan-out happened to hold it. A second request over
+            // a tight window around the user (the Google app weights distance the same way) leads
+            // the list. Only when the user is INSIDE the search window and that window is wider
+            // than the nearby one, so a search over another neighborhood or another city keeps
+            // Google's order for where the user is looking.
+            var focused = false
+            var focusPlace: Place? = null
+            var stripped = false
+            val nearbyWanted = rankFrom != null &&
+                (spanMeters == null || (rankFrom.distanceTo(viewport) <= spanMeters / 2 && spanMeters > NEARBY_SPAN_M * 1.5))
+            val (nearby, first) = kotlinx.coroutines.coroutineScope {
+                val n = async {
+                    if (nearbyWanted) runCatching { searchPage(query, rankFrom!!, NEARBY_SPAN_M, rankFrom, 0, cal, lang) }.getOrDefault(emptyList())
+                    else emptyList()
+                }
+                val f = async { searchPage(query, viewport, spanMeters, rankFrom, 0, cal, lang) { focused = it.focusedSingle; focusPlace = it.focus; stripped = it.strippedFocus } }
+                n.await() to f.await()
+            }.let { (n, f) ->
+                // OTHER BRANCHES (discussion #656). Automatic only with the setting on; otherwise the
+                // result carries [SearchResult.focus] and the app offers them on a tap.
+                val focus = focusPlace
+                if (!focused || focus == null || f.isEmpty()) { focusPlace = null; return@let n to f }
+                if (!app.vela.core.data.OtherLocations.auto) return@let n to f
+                focusPlace = null
+                n to branchesOf(query, focus, f, viewport, spanMeters, rankFrom, cal, lang, stripped)
             }
-            val f = async { searchPage(query, viewport, spanMeters, rankFrom, 0, cal, lang) { focused = it.focusedSingle; focusPlace = it.focus; stripped = it.strippedFocus } }
-            n.await() to f.await()
-        }.let { (n, f) ->
-            // OTHER BRANCHES (discussion #656). Automatic only with the setting on; otherwise the
-            // result carries [SearchResult.focus] and the app offers them on a tap.
-            val focus = focusPlace
-            if (!focused || focus == null || f.isEmpty()) { focusPlace = null; return@let n to f }
-            if (!app.vela.core.data.OtherLocations.auto) return@let n to f
-            focusPlace = null
-            n to branchesOf(query, focus, f, viewport, spanMeters, rankFrom, cal, lang, stripped)
-        }
-        // PAGINATE like the Google app: a page is !7iN results (20 today) and a FULL first page
-        // means the viewport holds more. Google's keyless web ranking is prominence-heavy over
-        // the whole box, so a modest place sitting right next to the user ranks 21-60 for a
-        // category query - one page was exactly why "the restaurant right next to me" never made
-        // the list (user 2026-07-18). Pages 2+3 fetch CONCURRENTLY (one extra round trip, not
-        // two); either failing quietly leaves page 1 intact. Specific-name queries return
-        // partial pages and never paginate, so they cost nothing extra. Page size + offsets are
-        // DERIVED from the calibrated template (searchPb is remote-updatable); a recaptured
-        // template without a !7i token skips pagination rather than guessing.
-        val pageSize = SearchPb.pageSize(cal.searchPb)
-        val more = if (pageSize != null && first.size >= pageSize - 2) {
-            kotlinx.coroutines.coroutineScope {
-                val p2 = async { runCatching { page(pageSize) }.getOrDefault(emptyList()) }
-                val p3 = async { runCatching { page(pageSize * 2) }.getOrDefault(emptyList()) }
-                p2.await() + p3.await()
+            // PAGINATE like the Google app: a page is !7iN results (20 today) and a FULL first page
+            // means the viewport holds more. Google's keyless web ranking is prominence-heavy over
+            // the whole box, so a modest place sitting right next to the user ranks 21-60 for a
+            // category query - one page was exactly why "the restaurant right next to me" never made
+            // the list (user 2026-07-18). Pages 2+3 fetch CONCURRENTLY (one extra round trip, not
+            // two); either failing quietly leaves page 1 intact. Specific-name queries return
+            // partial pages and never paginate, so they cost nothing extra. Page size + offsets are
+            // DERIVED from the calibrated template (searchPb is remote-updatable); a recaptured
+            // template without a !7i token skips pagination rather than guessing.
+            val pageSize = SearchPb.pageSize(cal.searchPb)
+            val more = if (pageSize != null && first.size >= pageSize - 2) {
+                kotlinx.coroutines.coroutineScope {
+                    val p2 = async { runCatching { page(pageSize) }.getOrDefault(emptyList()) }
+                    val p3 = async { runCatching { page(pageSize * 2) }.getOrDefault(emptyList()) }
+                    p2.await() + p3.await()
+                }
+            } else emptyList()
+            val places = (nearby + first + more).distinctBy(::placeKey)
+            // detail = the exact request URL so an opted-in user's export is replayable.
+            diag.record("search", "\"$query\" near ${near?.lat ?: "?"},${near?.lng ?: "?"} → ${places.size} results (page1 ${first.size}, nearby ${if (nearbyWanted) nearby.size.toString() else "off"})", firstUrl)
+            // open/closed diagnosis: what status + hours did we actually parse for each result? (compare
+            // the status string to the hours to see whether Google's string is wrong or we mis-parse.)
+            places.take(6).forEach { p ->
+                diag.record(
+                    "placestatus",
+                    "${p.name}: openNow=${p.openNow} status=\"${p.statusText}\" permClosed=${p.permanentlyClosed} " +
+                        "| hours(${p.hours.size}): ${p.hours.joinToString(" · ").take(180)}",
+                    "",
+                )
             }
-        } else emptyList()
-        val places = (nearby + first + more).distinctBy(::placeKey)
-        // detail = the exact request URL so an opted-in user's export is replayable.
-        diag.record("search", "\"$query\" near ${near?.lat ?: "?"},${near?.lng ?: "?"} → ${places.size} results (page1 ${first.size}, nearby ${if (nearbyWanted) nearby.size.toString() else "off"})", firstUrl)
-        // open/closed diagnosis: what status + hours did we actually parse for each result? (compare
-        // the status string to the hours to see whether Google's string is wrong or we mis-parse.)
-        places.take(6).forEach { p ->
-            diag.record(
-                "placestatus",
-                "${p.name}: openNow=${p.openNow} status=\"${p.statusText}\" permClosed=${p.permanentlyClosed} " +
-                    "| hours(${p.hours.size}): ${p.hours.joinToString(" · ").take(180)}",
-                "",
-            )
-        }
-        SearchResult(query, CategoryFilter.applyIfEnabled(jsTransforms.refineSearch(places)), focus = focusPlace, strippedFocus = stripped)
-    }
 
+            val googleResult = SearchResult(query, CategoryFilter.applyIfEnabled(jsTransforms.refineSearch(places)), focus = focusPlace, strippedFocus = stripped)
+            if (googleResult.places.isEmpty() && googleResult.focus == null) {
+                val fallback = photonFallback(query, rankFrom ?: near, lang)
+                if (fallback.isNotEmpty()) {
+                    diag.record("search_fallback", "Google returned no results; Photon returned ${fallback.size}", firstUrl)
+                    SearchResult(query, CategoryFilter.applyIfEnabled(fallback))
+                } else googleResult
+            } else googleResult
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            diag.record("search_fallback", "Google search failed (${e.javaClass.simpleName}): ${e.message}", "")
+            val fallback = photonFallback(query, rankFrom ?: near, lang)
+            SearchResult(query, CategoryFilter.applyIfEnabled(fallback))
+        }
+    }
     /** Google answers a business NAME with one focused branch wherever the map is, and lists only
      *  some of the others, without addresses, in its related block. The same name plus "near me"
      *  comes back as a LIST with full cards (checked in a real browser from Montreal, New York and
