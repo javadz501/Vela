@@ -57,12 +57,12 @@ object VelaLinks {
         // point here.
         PAGES to "https://pimpinpumpkin.github.io/Vela",
         DONATE to "https://buymeacoffee.com/PimpinPumpkin",
-        CALIBRATION to "https://raw.githubusercontent.com/javadz501/Vela/Vela/calibration.json",
     )
 
     /** Key to (base key, path appended to the base). */
     private val DERIVED: Map<String, Pair<String, String>> = mapOf(
         PRIVACY to (REPO to "/blob/main/PRIVACY.md"),
+        CALIBRATION to (RAW to "/calibration.json"),
         // The same file and signature on the website, off GitHub, for when GitHub does not answer.
         CALIBRATION_MIRROR to (SITE to "/calibration.json"),
         OBF_MANIFEST to (RELEASES to "/obf-regions/obf-manifest.json"),
