@@ -2943,7 +2943,33 @@ class MapViewModel @Inject constructor(
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e // superseded by a newer search — don't run the fallback/error update on a dead job
             } catch (e: CalibrationNeededException) {
-                _state.update { it.copy(status = appContext.getString(R.string.mapvm_search_needs_recalibration, e.message), searching = false) }
+                val local = offlineSearch(q, near)
+                if (local.isNotEmpty()) {
+                    _state.update {
+                        it.copy(
+                            results = local,
+                            selected = if (it.pickingOrigin || it.pickingDest || it.pickingStop) it.selected else null,
+                            status = null,
+                            searching = false,
+                            resultsMoreQuery = null,
+                            resultsLoadingMore = false,
+                            resultsBranches = false,
+                            resultsBranchesLoaded = false,
+                        )
+                    }
+                } else {
+                    _state.update {
+                        it.copy(
+                            results = emptyList(),
+                            status = appContext.getString(R.string.mapvm_search_needs_recalibration, e.message),
+                            searching = false,
+                            resultsMoreQuery = null,
+                            resultsLoadingMore = false,
+                            resultsBranches = false,
+                            resultsBranchesLoaded = false,
+                        )
+                    }
+                }
             } catch (e: Exception) {
                 // Network/Google failure → fall back to the offline OSM index (POIs + address geocode, same
                 // as the straight-offline branch so an address still resolves when the scrape times out).
