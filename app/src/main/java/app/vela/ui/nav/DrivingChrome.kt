@@ -192,7 +192,12 @@ internal fun BoxScope.DrivingChrome(state: MapUiState, vm: MapViewModel) {
         NavFab(onClick = locate, modifier = Modifier.dpadHighlight(CircleShape)) {
             Icon(Sym.MyLocation, contentDescription = stringResource(R.string.mapscreen_center_on_my_location))
         }
-        NavVoiceButton(muted = state.voiceMuted, onVoice = vm::setVoiceMode)
+        NavVoiceButton(
+            muted = state.voiceMuted,
+            alertsEnabled = app.vela.ui.NavigationAlerts.on.value,
+            onVoice = vm::setSpokenDirections,
+            onAlerts = { app.vela.ui.NavigationAlerts.set(context, it) },
+        )
     }
 
     // The map credit, which the browse map's button block draws and which yields to this chrome:

@@ -1494,7 +1494,7 @@ internal class NavController(
 
     /** A speeding, camera, Flock or bridge alert: a non-verbal tone. Speech is disabled in this fork. */
     private fun alert(msg: String) {
-        voice.alertChime()
+        if (app.vela.ui.NavigationAlerts.on.value) voice.navigationAlertChime()
     }
 
     // Movable bridges on the CURRENT route with their NDW openings, ascending along-route meters,

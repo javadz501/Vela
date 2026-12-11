@@ -1426,20 +1426,8 @@ fun NavStopOffer(
 }
 
 /**
- * The drive's two "hold something" controls behind ONE button (user 2026-09-18).
- *
- * Pause and mute used to sit as a two-target pill in the nav stack, which is 112 dp of a small
- * phone's right edge for two things you touch rarely. Now there is one 56 dp button: on a running
- * drive the FIRST tap slides the three voice choices out beside it for [OPEN_MS], on, alerts only
- * and off with the current one filled, and a second tap on the same button pauses (pausing on the
- * first tap made holding the drive the only way to reach the voice); while paused, one tap resumes.
- * A LONG PRESS steps the voice through the three, for people who know where it is. The button
- * carries both states - the glyph is pause or resume, the accent fill says the drive is held, and a
- * muted drive wears a small crossed speaker (a bell in "Alerts only") - because one control
- * standing for two states has to show both.
- *
- * Long press is touch-only by nature; the slide-out is the key path to the voice, which is what
- * keeps this D-pad legal.
+ * Pause and spoken guidance share one compact control. Its slide-out exposes two independent
+ * switches: spoken turn-by-turn guidance and audible navigation alerts.
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -1449,26 +1437,30 @@ fun NavHoldControls(
     onPause: () -> Unit,
     onVoice: (muted: Boolean, alertsOnly: Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    alertsEnabled: Boolean = app.vela.ui.NavigationAlerts.on.value,
+    onAlerts: ((Boolean) -> Unit)? = null,
 ) {
     var open by remember { mutableStateOf(false) }
     var openedAt by remember { mutableStateOf(0L) }
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val setAlerts = onAlerts ?: { enabled -> app.vela.ui.NavigationAlerts.set(context, enabled) }
     LaunchedEffect(open, openedAt) {
         if (open) {
             kotlinx.coroutines.delay(OPEN_MS)
             open = false
         }
     }
-    // A pick by keypad removes the focused choice with the slide-out, so focus comes back to the
-    // button instead of jumping to the turn card.
     val buttonFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         VoiceSlideOut(
             open = open,
             muted = muted,
+            alertsEnabled = alertsEnabled,
             color = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            onVoice = onVoice,
+            onVoice = { enabled -> onVoice(!enabled, false) },
+            onAlerts = setAlerts,
         ) { open = false; runCatching { buttonFocus.requestFocus() } }
         Surface(
             shape = RoundedCornerShape(16.dp),
@@ -1482,21 +1474,13 @@ fun NavHoldControls(
                     .focusRequester(buttonFocus)
                     .dpadHighlight(RoundedCornerShape(16.dp))
                     .combinedClickable(
-                        // The FIRST tap only opens the pop-out (user 2026-09-18). Pausing on that
-                        // tap meant the one way to reach mute was to hold the drive first, which
-                        // is not what the reach was for; the second tap on the same target, which
-                        // has not moved, pauses. Anyone who knows the long press never sees this.
                         onClick = {
-                            // Paused, the glyph already says what a tap does, so resuming is never
-                            // the two-tap case.
                             if (open || paused) onPause() else open = true
                             openedAt = System.currentTimeMillis()
                         },
                         onLongClick = {
                             haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
-                            // Steps on, alerts only, off, for people who know where it is.
-                            val alertsOnly = app.vela.ui.VoiceAlertsOnly.on.value
-                            if (!muted) onVoice(true, true) else if (alertsOnly) onVoice(true, false) else onVoice(false, false)
+                            onVoice(!muted, false)
                             open = false
                         },
                         onClickLabel = stringResource(
@@ -1514,22 +1498,13 @@ fun NavHoldControls(
                     contentDescription = stringResource(R.string.nav_hold_controls),
                 )
                 if (muted) {
-                    // The second state, as a badge rather than a second button: a held drive and a
-                    // silent one are different things and the button has to say which it is.
                     Surface(
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.primaryContainer,
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(6.dp)
-                            .size(18.dp),
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp).size(18.dp),
                     ) {
-                        Icon(
-                            if (app.vela.ui.VoiceAlertsOnly.on.value) Sym.NotificationsActive else Sym.VolumeOff,
-                            contentDescription = null,
-                            modifier = Modifier.padding(3.dp),
-                        )
+                        Icon(Sym.VolumeOff, contentDescription = null, modifier = Modifier.padding(3.dp))
                     }
                 }
             }
@@ -1537,19 +1512,19 @@ fun NavHoldControls(
     }
 }
 
-/**
- * The drive's speaker button with Pause in the bar: the glyph is the current voice mode, and a
- * tap slides the three choices out beside it for [OPEN_MS] (issue 735). It wears what the other
- * floating buttons wear, and so does its slide-out.
- */
+/** The drive's speaker button. Its slide-out controls guidance and audible alerts independently. */
 @Composable
 fun NavVoiceButton(
     muted: Boolean,
-    onVoice: (muted: Boolean, alertsOnly: Boolean) -> Unit,
+    onVoice: (enabled: Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    alertsEnabled: Boolean = app.vela.ui.NavigationAlerts.on.value,
+    onAlerts: ((Boolean) -> Unit)? = null,
 ) {
     var open by remember { mutableStateOf(false) }
     var openedAt by remember { mutableStateOf(0L) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val setAlerts = onAlerts ?: { enabled -> app.vela.ui.NavigationAlerts.set(context, enabled) }
     LaunchedEffect(open, openedAt) {
         if (open) {
             kotlinx.coroutines.delay(OPEN_MS)
@@ -1557,43 +1532,41 @@ fun NavVoiceButton(
         }
     }
     val themed = app.vela.ui.theme.wallpaperColorsInUse()
-    val alertsOnly = app.vela.ui.VoiceAlertsOnly.on.value
-    // A pick by keypad removes the focused choice with the slide-out, so focus comes back to the
-    // button instead of jumping to the turn card.
     val buttonFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         VoiceSlideOut(
             open = open,
             muted = muted,
+            alertsEnabled = alertsEnabled,
             color = if (themed) MaterialTheme.colorScheme.primaryContainer else navBarLook().bg,
             contentColor = if (themed) MaterialTheme.colorScheme.onPrimaryContainer else navBarLook().ink,
             onVoice = onVoice,
+            onAlerts = setAlerts,
         ) { open = false; runCatching { buttonFocus.requestFocus() } }
         NavFab(
             onClick = { open = !open; openedAt = System.currentTimeMillis() },
             modifier = Modifier.focusRequester(buttonFocus).dpadHighlight(CircleShape),
         ) {
             Icon(
-                if (!muted) Sym.VolumeUp else if (alertsOnly) Sym.NotificationsActive else Sym.VolumeOff,
+                if (!muted) Sym.VolumeUp else Sym.VolumeOff,
                 contentDescription = stringResource(R.string.nav_voice_button),
             )
         }
     }
 }
 
-/** The three voice modes side by side with the current one filled, the way the other apps' sound
- *  menu reads (issue 735), sliding out from the button to its right. A choice sets its mode
- *  outright and closes the slide-out. */
+/** Two independent choices slide out beside the speaker button. */
 @Composable
 private fun VoiceSlideOut(
     open: Boolean,
     muted: Boolean,
+    alertsEnabled: Boolean,
     color: Color,
     contentColor: Color,
-    onVoice: (muted: Boolean, alertsOnly: Boolean) -> Unit,
+    onVoice: (enabled: Boolean) -> Unit,
+    onAlerts: (enabled: Boolean) -> Unit,
     close: () -> Unit,
 ) {
-    // The map credit fades while this row is out: the row runs across its strip (issue #840).
     androidx.compose.runtime.SideEffect { VoiceSlideOutOpen.value = open }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { VoiceSlideOutOpen.value = false } }
     androidx.compose.animation.AnimatedVisibility(
@@ -1610,31 +1583,23 @@ private fun VoiceSlideOut(
             shadowElevation = 6.dp,
             modifier = Modifier.padding(end = 8.dp),
         ) {
-            val alertsOnly = app.vela.ui.VoiceAlertsOnly.on.value
             Row {
                 HoldChoice(
-                    icon = Sym.VolumeUp,
-                    label = stringResource(R.string.settings_voice_mode_on),
+                    icon = if (muted) Sym.VolumeOff else Sym.VolumeUp,
+                    label = stringResource(R.string.settings_spoken_directions),
                     filled = !muted,
-                ) { onVoice(false, false); close() }
+                ) { onVoice(muted); close() }
                 HoldChoice(
                     icon = Sym.NotificationsActive,
-                    label = stringResource(R.string.settings_voice_mode_alerts),
-                    filled = muted && alertsOnly,
-                ) { onVoice(true, true); close() }
-                HoldChoice(
-                    icon = Sym.VolumeOff,
-                    label = stringResource(R.string.settings_voice_mode_off),
-                    filled = muted && !alertsOnly,
-                ) { onVoice(true, false); close() }
+                    label = stringResource(R.string.settings_navigation_alerts),
+                    filled = alertsEnabled,
+                ) { onAlerts(!alertsEnabled); close() }
             }
         }
     }
 }
 
-/** Whether the speaker's three voice choices are slid out: the map's OpenStreetMap credit
- *  (`OsmCredit` in MapScreen.kt during a drive, DrivingChrome's in driving mode) fades while they
- *  are, since they run across its strip (#840). */
+/** Whether the speaker's independent guidance/alert choices are slid out, so the map credit can fade. */
 internal val VoiceSlideOutOpen = androidx.compose.runtime.mutableStateOf(false)
 
 /** One voice choice in the slide-out: the glyph over its name, filled when it is the current mode. */

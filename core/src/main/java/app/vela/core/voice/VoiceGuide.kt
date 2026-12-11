@@ -143,6 +143,12 @@ class VoiceGuide @Inject constructor(
         chime(listOf(1046.5 to 110, 1046.5 to 110), ignoreMute = true)
     }
 
+    /** Audible navigation warning, independent of whether spoken turn-by-turn guidance is muted. */
+    fun navigationAlertChime() {
+        runCatching { android.util.Log.i("VelaDirections", "independent navigation alert chime") }
+        chime(listOf(1046.5 to 110, 1046.5 to 110), ignoreMute = true)
+    }
+
     /** Plays [notes] (hertz to milliseconds, 30 ms apart) on the navigation-guidance stream. */
     private fun chime(notes: List<Pair<Double, Int>>, ignoreMute: Boolean = false) {
         if (muted && !ignoreMute) return

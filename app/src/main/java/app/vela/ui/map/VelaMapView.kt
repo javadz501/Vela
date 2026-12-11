@@ -357,7 +357,9 @@ private const val FLOCK_COUNT_PROP = "cams" // heads on one corner (the badge sh
 private const val FLOCK_NUDGE_PROP = "nudge"
 private const val FLOCK_NUDGE_M = 25.0
 private const val CONTROL_NUDGE_PROP = "cnudge"
-/** Browse map: lights, stop signs, crossings and humps from here (scale bar ~50 ft on a 4a). */
+private const val HUMPS_LAYER = "vela-speed-humps"
+private const val HUMPS_BROWSE_SHOW_ZOOM = 16.5f
+/** Browse map: lights, stop signs and crossings stay decluttered until close street zoom. */
 private const val CONTROLS_BROWSE_SHOW_ZOOM = 19.0f
 private const val TRANSIT_STOPS_SRC = "vela-transit-stops-src" // canonical GTFS stops (Transitous)
 private const val TRANSIT_STOPS_LAYER = "vela-transit-stops"
@@ -1716,6 +1718,7 @@ fun VelaMapView(
             val minZ = if (navMode) 15.4f else CONTROLS_BROWSE_SHOW_ZOOM
             (style.getLayer(CONTROLS_LAYER))?.minZoom = minZ
             (style.getLayer(CONTROLS_CLAIM_LAYER))?.minZoom = minZ
+            (style.getLayer(HUMPS_LAYER))?.minZoom = if (navMode) 15.4f else HUMPS_BROWSE_SHOW_ZOOM
         }
         // Bus-stop icons + their name labels are browse furniture, not a driving aid — hide the
         // canonical GTFS stops layer during turn-by-turn (user drive 2026-07-14) and restore on
@@ -6382,6 +6385,7 @@ private fun ensureLayers(style: Style, painted: Boolean) {
         val firstSymbol = style.layers.firstOrNull { it is SymbolLayer }?.id
         val visible = SymbolLayer(CONTROLS_LAYER, CONTROLS_SRC).apply {
             setMinZoom(16f)
+            setFilter(Expression.neq(Expression.get("icon"), Expression.literal(HUMP_IMG)))
             setProperties(
                 PropertyFactory.iconImage(Expression.get("icon")),
                 // Zoom-scaled so they read at nav zoom (~16-17.5) and grow as you zoom in — the flat 0.55
@@ -6408,6 +6412,27 @@ PropertyFactory.iconPadding(2f),
             firstSymbol != null -> style.addLayerBelow(visible, firstSymbol)
             else -> style.addLayerBelow(visible, AMBIENT_LAYER)
         }
+        // Speed humps are a separate, lower-zoom layer: they are useful before the close-up
+        // junction signs, without lowering the dense signal/stop-sign layer's browse threshold.
+        val humps = SymbolLayer(HUMPS_LAYER, CONTROLS_SRC).apply {
+            setMinZoom(HUMPS_BROWSE_SHOW_ZOOM)
+            setFilter(Expression.eq(Expression.get("icon"), Expression.literal(HUMP_IMG)))
+            setProperties(
+                PropertyFactory.iconImage(Expression.get("icon")),
+                PropertyFactory.iconSize(controlsSize),
+                PropertyFactory.iconAllowOverlap(false),
+                PropertyFactory.iconIgnorePlacement(true),
+                PropertyFactory.iconPadding(4f),
+                PropertyFactory.iconOffset(
+                    Expression.switchCase(
+                        Expression.has(CONTROL_NUDGE_PROP), Expression.literal(arrayOf(-12f, 12f)),
+                        Expression.literal(arrayOf(0f, 0f)),
+                    ),
+                ),
+            )
+        }
+        style.addLayerAbove(humps, CONTROLS_LAYER)
+
         // An INVISIBLE claim twin sits where the visible layer used to (above the basemap
         // labels, below Vela's own pins/POIs): it places first with a real collision box, so
         // street names shift away from sign positions instead of printing right next to or on
@@ -6415,6 +6440,7 @@ PropertyFactory.iconPadding(2f),
         style.addLayerBelow(
             SymbolLayer(CONTROLS_CLAIM_LAYER, CONTROLS_SRC).apply {
                 setMinZoom(16f)
+                setFilter(Expression.neq(Expression.get("icon"), Expression.literal(HUMP_IMG)))
                 setProperties(
                     PropertyFactory.iconImage(Expression.get("icon")),
                     PropertyFactory.iconSize(controlsSize),
@@ -10330,7 +10356,7 @@ private fun applyData(
     // up alongside the ambient dots on the browse map, so this keys on the result set alone.
     val controlsVis = if (markers.size > 1) Property.NONE else Property.VISIBLE
     if (controlsVis != lastControlsVis) {
-        listOf(CONTROLS_LAYER, CONTROLS_CLAIM_LAYER).forEach { id ->
+        listOf(CONTROLS_LAYER, CONTROLS_CLAIM_LAYER, HUMPS_LAYER).forEach { id ->
             style.getLayer(id)?.setProperties(PropertyFactory.visibility(controlsVis))
         }
         lastControlsVis = controlsVis

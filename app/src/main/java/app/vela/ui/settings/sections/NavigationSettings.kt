@@ -363,6 +363,13 @@ internal fun NavigationSettingsScreen(vm: MapViewModel, onBack: () -> Unit) {
             onCheckedChange = { app.vela.ui.SpeedingAlert.set(context, it) },
             hint = stringResource(R.string.settings_speeding_alert_hint),
         )
+        GroupDivider()
+        ToggleRow(
+            label = stringResource(R.string.settings_navigation_alerts),
+            checked = app.vela.ui.NavigationAlerts.on.value,
+            onCheckedChange = { app.vela.ui.NavigationAlerts.set(context, it) },
+            hint = stringResource(R.string.settings_navigation_alerts_hint),
+        )
         }
 
         SettingsGroup {

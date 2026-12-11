@@ -566,10 +566,12 @@ class MapViewModel @Inject constructor(
     // followed here so the phone's state and the drive button agree with it. A strong reference,
     // held above init: the prefs keep listeners weakly.
     private val voicePrefListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { p, key ->
-        if (key == "spoken_directions" || key == "spoken_alerts_only") {
+        if (key == "spoken_directions") {
             val muted = !p.getBoolean("spoken_directions", true)
-            val alerts = muted && p.getBoolean("spoken_alerts_only", false)
-            if (muted != _state.value.voiceMuted || alerts != _state.value.voiceAlertsOnly) setVoiceMode(muted, alerts)
+            if (muted != _state.value.voiceMuted) {
+                voice.muted = muted
+                _state.update { it.copy(voiceMuted = muted) }
+            }
         }
     }
 
@@ -797,18 +799,17 @@ class MapViewModel @Inject constructor(
         // holds its model for the whole session, and a drive always passes through the chooser a few
         // seconds before the first spoken prompt.
         val voicePrefs = appContext.getSharedPreferences("vela_settings", Context.MODE_PRIVATE)
+        app.vela.ui.NavigationAlerts.init(appContext)
+        val spokenDirections = voicePrefs.getBoolean("spoken_directions", true)
+        voice.muted = !spokenDirections
+        // Retain the legacy flag only for the optional list-name chime; navigation alerts now have
+        // their own independent preference and no longer depend on this value.
+        voice.alertsOnly = voicePrefs.getBoolean("spoken_alerts_only", false)
+        _state.update { it.copy(voiceMuted = !spokenDirections) }
         val savedSpeed = voicePrefs.getFloat("voice_speed", calibration.current().defaultVoiceSpeed)
         voice.setRate(savedSpeed) // relay the saved rate to the AOSP TTS engine at startup
         voice.setVolume(voicePrefs.getFloat("voice_volume", 1.0f)) // + the guidance volume (issue #245)
-        // Spoken directions on/off is PERSISTENT: the Settings toggle and the in-nav mute
-        // button share the one pref, so a muted choice survives restarts.
-        if (!voicePrefs.getBoolean("spoken_directions", true)) {
-            voice.muted = true
-            val alerts = voicePrefs.getBoolean("spoken_alerts_only", false)
-            voice.alertsOnly = alerts
-            app.vela.ui.VoiceAlertsOnly.on.value = alerts
-            _state.update { it.copy(voiceMuted = true, voiceAlertsOnly = alerts) }
-        }
+        // Spoken directions persist independently from audible navigation alerts.
         voicePrefs.registerOnSharedPreferenceChangeListener(voicePrefListener)
         val installedVoices = VelaPiper.installedVoiceIds(appContext)
         val activeVoice = VelaPiper.effectiveVoiceId(appContext)
@@ -7499,31 +7500,22 @@ class MapViewModel @Inject constructor(
         navSession.setPaused(!s.navPaused)
     }
 
-    /** The drive's speaker button: On, then Alerts only, then Off, then On again (issue 735). */
-    fun toggleVoice() = when {
-        !voice.muted -> setVoiceMode(muted = true, alertsOnly = true)
-        voice.alertsOnly -> setVoiceMode(muted = true, alertsOnly = false)
-        else -> setVoiceMode(muted = false, alertsOnly = false)
-    }
+    /** The drive's speaker button toggles spoken turn-by-turn guidance only. */
+    fun toggleVoice() = setSpokenDirections(voice.muted)
 
-    /** Spoken directions on or off (the car's toggle). Off is the voice off entirely. */
-    fun setSpokenDirections(on: Boolean) = setVoiceMode(muted = !on, alertsOnly = false)
-
-    /** The voice's mode, persisted: on; alerts only (muted, with the speeding and camera alerts
-     *  as a chime); or off. Settings > Voice and the drive's speaker button share it. */
-    fun setVoiceMode(muted: Boolean, alertsOnly: Boolean) {
-        val alerts = muted && alertsOnly
+    /** Spoken directions on or off. Audible warnings are controlled separately. */
+    fun setSpokenDirections(on: Boolean) {
+        val muted = !on
+        val changed = muted != _state.value.voiceMuted
         voice.muted = muted
-        voice.alertsOnly = alerts
-        app.vela.ui.VoiceAlertsOnly.on.value = alerts
-        // State before the prefs: the prefs listener runs inline on the main thread and compares
-        // the two, so the other order called this once more for nothing.
-        val changed = muted != _state.value.voiceMuted || alerts != _state.value.voiceAlertsOnly
-        _state.update { it.copy(voiceMuted = muted, voiceAlertsOnly = alerts) }
-        settingsPrefs.edit().putBoolean("spoken_directions", !muted).putBoolean("spoken_alerts_only", alerts).apply()
-        // A drive that goes quiet reads the same in its trip as a voice that broke. Say which.
-        if (changed) tripStore.note("K", "voice: " + when { !muted -> "on"; alerts -> "alerts only"; else -> "off" })
+        _state.update { it.copy(voiceMuted = muted, voiceAlertsOnly = false) }
+        settingsPrefs.edit().putBoolean("spoken_directions", on).apply()
+        if (changed) tripStore.note("K", if (on) "voice: on" else "voice: off")
     }
+
+    /** Compatibility for older UI call sites: only the guidance channel is changed. */
+    fun setVoiceMode(muted: Boolean, @Suppress("UNUSED_PARAMETER") alertsOnly: Boolean) =
+        setSpokenDirections(!muted)
 
     /** Settings -> Data & privacy: periodic in-drive traffic re-checks (they send the current
      *  position to Google every couple of minutes while navigating). Off kills the faster-route

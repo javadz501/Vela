@@ -818,6 +818,9 @@
     <string name="mapscreen_download_voice">Download %1$s (%2$d MB)</string> <!-- format -->
     <string name="mapscreen_system_voices">System voices</string>
     <string name="settings_spoken_directions">Spoken directions</string>
+    <string name="settings_voice_guidance_hint">Controls spoken turn-by-turn guidance only. Audible warnings are managed separately in Navigation settings.</string>
+    <string name="settings_navigation_alerts">Audible navigation alerts</string>
+    <string name="settings_navigation_alerts_hint">Enables warning tones independently of spoken directions. Individual camera, speeding and other alert settings still apply.</string>
     <string name="settings_voice_mode_on">On</string>
     <string name="settings_voice_mode_alerts">Alerts only</string>
     <string name="settings_voice_mode_off">Off</string>

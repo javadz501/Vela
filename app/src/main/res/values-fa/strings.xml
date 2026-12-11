@@ -1038,6 +1038,9 @@
     <string name="mapscreen_download_voice">دانلود %1$s (%2$d مگابایت)</string>
     <string name="mapscreen_system_voices">صداهای سیستم</string>
     <string name="settings_spoken_directions">جهت‌های صوتی</string>
+    <string name="settings_voice_guidance_hint">فقط راهنمای صوتی پیچ‌ها و مسیر را کنترل می‌کند. هشدارهای صوتی به‌صورت جداگانه در تنظیمات مسیریابی کنترل می‌شوند.</string>
+    <string name="settings_navigation_alerts">هشدارهای صوتی مسیریابی</string>
+    <string name="settings_navigation_alerts_hint">صدای هشدارها را مستقل از راهنمای صوتی مسیر فعال می‌کند. تنظیمات جداگانهٔ دوربین‌ها، سرعت غیرمجاز و سایر هشدارها همچنان اعمال می‌شوند.</string>
     <string name="settings_voice_mode_on">روشن</string>
     <string name="settings_voice_mode_alerts">فقط هشدارها</string>
     <string name="settings_voice_mode_off">خاموش</string>
