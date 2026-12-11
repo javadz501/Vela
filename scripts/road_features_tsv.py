@@ -99,6 +99,43 @@ def candidates_from_ways(path, wanted):
     return out
 
 
+def way_midpoint(g):
+    """Representative point halfway along a traffic-calming way's geometry."""
+    geom_type = g.get("type")
+    if geom_type == "LineString":
+        lines = [g.get("coordinates") or []]
+    elif geom_type == "MultiLineString":
+        lines = g.get("coordinates") or []
+    else:
+        return None
+
+    segments = []
+    total = 0.0
+    for coords in lines:
+        for a, b in zip(coords, coords[1:]):
+            mean_lat = math.radians((a[1] + b[1]) / 2.0)
+            dx = (b[0] - a[0]) * math.cos(mean_lat)
+            dy = b[1] - a[1]
+            length = math.hypot(dx, dy)
+            if length > 0:
+                segments.append((a, b, length))
+                total += length
+    if not segments:
+        return None
+
+    target = total / 2.0
+    walked = 0.0
+    for a, b, length in segments:
+        if walked + length >= target:
+            fraction = (target - walked) / length
+            return (
+                a[0] + (b[0] - a[0]) * fraction,
+                a[1] + (b[1] - a[1]) * fraction,
+            )
+        walked += length
+    return segments[-1][1]
+
+
 def resolve(kind, all_way, cands):
     """The orientation written for one node, or None for an empty column."""
     if not cands:
@@ -122,6 +159,7 @@ def main():
     n = 0
     kinds = {}
     rows = []
+    seen = set()
     for line in sys.stdin:
         line = line.strip().lstrip("\x1e")  # geojsonseq record separator
         if not line:
@@ -131,13 +169,25 @@ def main():
         except ValueError:
             continue
         g = ft.get("geometry") or {}
-        if g.get("type") != "Point":
-            continue
-        lon, lat = g["coordinates"][:2]
         p = ft.get("properties") or {}
         k = kind_of(p)
         if k is None:
             continue
+        if g.get("type") == "Point":
+            lon, lat = g["coordinates"][:2]
+        elif k == "H":
+            midpoint = way_midpoint(g)
+            if midpoint is None:
+                continue
+            lon, lat = midpoint
+        else:
+            continue
+
+        # A node and its parent way can both carry traffic_calming; keep one map marker.
+        identity = (round(lat, 7), round(lon, 7), k)
+        if identity in seen:
+            continue
+        seen.add(identity)
         rows.append((lat, lon, k, p.get("stop") == "all"))
         kinds[k] = kinds.get(k, 0) + 1
 

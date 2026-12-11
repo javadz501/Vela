@@ -13,7 +13,17 @@ object NavigationAlerts {
     fun init(context: Context) {
         val prefs = context.getSharedPreferences("vela_settings", Context.MODE_PRIVATE)
         if (!prefs.contains(KEY)) {
-            val legacyEnabled = prefs.getBoolean("spoken_alerts_only", true)
+            // Preserve the old three-state behavior for existing installs. Previously a warning
+            // chime was audible only when guidance was muted AND Alerts Only was selected.
+            // A fresh install has no legacy keys, so the independent warning channel defaults on.
+            val hasLegacyVoicePrefs =
+                prefs.contains("spoken_directions") || prefs.contains("spoken_alerts_only")
+            val legacyEnabled = if (hasLegacyVoicePrefs) {
+                !prefs.getBoolean("spoken_directions", true) &&
+                    prefs.getBoolean("spoken_alerts_only", false)
+            } else {
+                true
+            }
             prefs.edit().putBoolean(KEY, legacyEnabled).apply()
         }
         on.value = prefs.getBoolean(KEY, true)

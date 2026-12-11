@@ -7,7 +7,8 @@
 #
 #   scripts/build-road-features.sh <id> "<Display name>" <geofabrik .osm.pbf URL>
 #
-# Output: gzipped TSV, one node per line, `lat<TAB>lon<TAB>kind<TAB>bearing` where kind is one letter:
+# Output: gzipped TSV, one point per line (OSM nodes plus way midpoints),
+# `lat<TAB>lon<TAB>kind<TAB>bearing` where kind is one letter:
 #   S traffic signal, T stop sign, R level crossing, H speed hump/bump/table/cushion, C speed camera,
 #   and bearing is the orientation of the road the node holds, 0-179, or empty (road_features_tsv.py).
 # Named `.bin` on purpose (aapt un-gzips `.gz` assets; the app reads these from filesDir, but one
@@ -32,6 +33,7 @@ osmium tags-filter "$WORK/region.osm.pbf" \
   n/highway=traffic_signals,stop,speed_camera \
   n/railway=level_crossing \
   n/traffic_calming=bump,hump,table,cushion \
+  w/traffic_calming=bump,hump,table,cushion \
   -o "$WORK/filtered.osm.pbf" --overwrite
 
 # The HIGHWAY ways, for the orientation of the road each control sits on (the app uses it to tell a

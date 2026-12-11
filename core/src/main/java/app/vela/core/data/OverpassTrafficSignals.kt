@@ -29,9 +29,16 @@ data class TrafficControl(val loc: LatLng, val kind: Kind, val roadBearingDeg: I
 private data class SignalsResp(val elements: List<SignalNode> = emptyList())
 
 @Serializable
+private data class SignalCenter(
+    val lat: Double? = null,
+    val lon: Double? = null,
+)
+
+@Serializable
 private data class SignalNode(
     val lat: Double? = null,
     val lon: Double? = null,
+    val center: SignalCenter? = null,
     val tags: Map<String, String>? = null,
 )
 
@@ -55,6 +62,8 @@ object OverpassTrafficSignals {
         "node[\"highway\"=\"traffic_signals\"]$where;" +
             "node[\"highway\"=\"stop\"]$where;" +
             "node[\"railway\"=\"level_crossing\"]$where;" +
+            "node[\"traffic_calming\"~\"^(bump|hump|table|cushion)$\"]$where;" +
+            "way[\"traffic_calming\"~\"^(bump|hump|table|cushion)$\"]$where;" +
             "node[\"traffic_calming\"~\"^(bump|hump|table|cushion)$\"]$where;"
 
     private fun kindOf(tags: Map<String, String>?): TrafficControl.Kind = when {
@@ -70,7 +79,7 @@ object OverpassTrafficSignals {
         limit: Int = 6000,
     ): List<TrafficControl>? {
         val box = "($south,$west,$north,$east)"
-        val query = "[out:json][timeout:25];(${controlSelectors(box)});out $limit;"
+        val query = "[out:json][timeout:25];(${controlSelectors(box)});out center $limit;"
         // Failover across mirrors (see OverpassEndpoints): a 504 from the primary no longer blanks the layer.
         // run() returns null only when EVERY endpoint fails — a real failure, not a genuine empty area.
         return OverpassEndpoints.run(http, query) { body ->
@@ -78,8 +87,8 @@ object OverpassTrafficSignals {
             // held as a String + full JsonElement DOM cost ~5-10x the wire size in transient heap —
             // the same churn that OOM'd the flock fetch (this was its named follow-up).
             json.decodeFromStream<SignalsResp>(body.byteStream()).elements.mapNotNull { n ->
-                val lat = n.lat ?: return@mapNotNull null
-                val lng = n.lon ?: return@mapNotNull null
+                val lat = n.lat ?: n.center?.lat ?: return@mapNotNull null
+                val lng = n.lon ?: n.center?.lon ?: return@mapNotNull null
                 TrafficControl(LatLng(lat, lng), kindOf(n.tags))
             }
         }

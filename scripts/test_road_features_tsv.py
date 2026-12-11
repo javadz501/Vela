@@ -95,6 +95,39 @@ class RoadFeaturesTsvTest(unittest.TestCase):
         side = way("residential", [JCT, NORTH])
         self.assertEqual(90, self.bearing(JCT, [side, main], kind="S"))
 
+    def test_a_way_mapped_speed_hump_is_emitted_at_its_midpoint(self):
+        hump = way("residential", [(-121.7700, LAT), (-121.7650, LAT), (-121.7600, LAT)],
+                   traffic_calming="table")
+        source = self.write("hump.geojsonseq", [hump])
+        out = os.path.join(self.dir.name, "hump.bin")
+        script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "road_features_tsv.py")
+        with open(source, encoding="utf-8") as f:
+            subprocess.run([sys.executable, "-I", script, out], input=f.read(),
+                           text=True, check=True, capture_output=True)
+        with gzip.open(out, "rt", encoding="utf-8") as f:
+            rows = [line.rstrip("\\n").split("\\t") for line in f]
+        self.assertEqual(1, len(rows))
+        self.assertEqual("H", rows[0][2])
+        self.assertAlmostEqual(LAT, float(rows[0][0]), places=6)
+        self.assertAlmostEqual(-121.7650, float(rows[0][1]), places=6)
+
+    def test_node_and_way_for_the_same_hump_are_deduplicated(self):
+        hump = way("residential", [(-121.7700, LAT), (-121.7650, LAT), (-121.7600, LAT)],
+                   traffic_calming="table")
+        node = {
+            "type": "Feature", "properties": {"traffic_calming": "table"},
+            "geometry": {"type": "Point", "coordinates": [-121.7650, LAT]},
+        }
+        source = self.write("hump-and-node.geojsonseq", [hump, node])
+        out = os.path.join(self.dir.name, "deduplicated.bin")
+        script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "road_features_tsv.py")
+        with open(source, encoding="utf-8") as f:
+            subprocess.run([sys.executable, "-I", script, out], input=f.read(),
+                           text=True, check=True, capture_output=True)
+        with gzip.open(out, "rt", encoding="utf-8") as f:
+            rows = list(f)
+        self.assertEqual(1, len(rows))
+
     def test_the_whole_script_writes_the_column(self):
         ways = self.write("ways.geojsonseq", [
             way("footway", [(-121.7652, STOP[1]), STOP, (-121.7648, STOP[1])], footway="crossing"),
