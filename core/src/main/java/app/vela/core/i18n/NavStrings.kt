@@ -417,14 +417,14 @@ object FaNavStrings : NavStrings by EnNavStrings {
             "arrive" -> "به مقصد رسیدید"
             "turn", "end of road" -> if (direction.isNotBlank()) "به سمت " + direction + " بپیچید" + roadText else "به مسیر ادامه دهید" + roadText
             "continue", "new name" -> road?.takeIf { it.isNotBlank() }?.let { "در مسیر «" + it + "» به حرکت ادامه دهید" } ?: "به مسیر ادامه دهید"
-            "merge" -> road?.takeIf { it.isNotBlank() }?.let { "به مسیر «" + it + "» بپیوندید" } ?: "به مسیر اصلی بپیوندید"
-            "on ramp" -> "وارد رمپ" + exit + " شوید" + destination
+            "merge" -> road?.takeIf { it.isNotBlank() }?.let { "وارد مسیر «" + it + "» شوید" } ?: "وارد مسیر اصلی شوید"
+            "on ramp" -> dest?.takeIf { it.isNotBlank() }?.let { "از راه ورودی به‌سمت «" + it + "» بروید" } ?: "وارد راه ورودی شوید"
             "off ramp" -> "از خروجی" + exit + destination + " خارج شوید"
             "fork" -> when {
-                direction.isNotBlank() && dest.isNullOrBlank() -> "در دوراهی، مسیر سمت " + direction + " را انتخاب کنید"
-                direction.isNotBlank() -> "در دوراهی، مسیر سمت " + direction + " را به‌سوی «" + dest + "» انتخاب کنید"
-                dest.isNullOrBlank() -> "در دوراهی مسیر را ادامه دهید"
-                else -> "در دوراهی مسیر به‌سوی «" + dest + "» را انتخاب کنید"
+                direction.isNotBlank() && dest.isNullOrBlank() -> "سر دو راهی، راه سمت " + direction + " را بگیرید"
+                direction.isNotBlank() -> "سر دو راهی، راه سمت " + direction + " را به‌سمت «" + dest + "» بگیرید"
+                dest.isNullOrBlank() -> "سر دو راهی، مسیر مناسب را ادامه دهید"
+                else -> "سر دو راهی، راه به‌سمت «" + dest + "» را بگیرید"
             }
             "roundabout", "rotary" -> "وارد میدان شوید" + (rbExit?.let { " و از " + exitOrdinal(it) + " خارج شوید" }.orEmpty())
             "roundabout turn" -> "از میدان خارج شوید" + roadText

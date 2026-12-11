@@ -50,8 +50,15 @@ object VelaPiper {
             .map { it.name }.filter { isVoiceReady(context, it) }.sorted()
 
     /** Raw pref value (may name a deleted / never-installed voice), or null. */
-    fun selectedVoicePref(context: Context): String? =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(PREF_MODEL, null)
+    fun selectedVoicePref(context: Context): String? {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val selected = prefs.getString(PREF_MODEL, null)
+        if (selected == "fa_IR-ganji_adabi-medium") {
+            prefs.edit().putString(PREF_MODEL, "fa_IR-amir-medium").apply()
+            return "fa_IR-amir-medium"
+        }
+        return selected
+    }
 
     fun setSelectedVoiceId(context: Context, id: String) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(PREF_MODEL, id).apply()

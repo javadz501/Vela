@@ -27,7 +27,7 @@ data class PiperVoice(
     val sizeBytes: Long get() = sizeMb * 1_000_000L
     val multiSpeaker: Boolean get() = numSpeakers > 1
 
-    /** Language code from the id prefix: "en" (Persian uses the phone system TTS) (for grouping + app-locale pairing). */
+    /** Language code from the id prefix (for grouping + app-locale pairing). */
     val langCode: String get() = id.substringBefore('_')
 
     /** Region from the id prefix: "US", "GB" (shown in the row). */
@@ -85,13 +85,12 @@ object PiperCatalog {
         PiperVoice("en_GB-alan-medium", "Alan", VoiceGender.MALE, VoiceQuality.MEDIUM, 67, 1, "Steady UK male, classic British navigation tone"),
         PiperVoice("en_GB-vctk-medium", "VCTK", VoiceGender.MULTI, VoiceQuality.MEDIUM, 80, 109, "109-voice UK pack, a huge range of accents"),
         // ── Persian (Iran) ── (CC0 Piper voice selected by the upstream project)
-        PiperVoice("fa_IR-ganji_adabi-medium", "Ganji Adabi", VoiceGender.NEUTRAL, VoiceQuality.MEDIUM, 67, 1, "صدای فارسی روشن", recommended = true),
+        PiperVoice("fa_IR-amir-medium", "Amir", VoiceGender.MALE, VoiceQuality.MEDIUM, 67, 1, "صدای فارسی مردانه", recommended = true),
     )
 
     fun byId(id: String): PiperVoice? = ALL.firstOrNull { it.id == id }
 
-    /** True when the catalog ships a downloadable voice for [langCode]. Persian intentionally
-     *  uses the phone's own system TTS instead of a downloadable Vela voice. */
+    /** True when the catalog ships a downloadable voice for [langCode]. Persian has a downloadable Piper voice; Android system TTS remains the fallback when needed. */
     fun hasVoiceFor(langCode: String): Boolean = ALL.any { it.langCode == langCode }
 
     /** All language codes present, English first then by endonym, for grouping the browser. */

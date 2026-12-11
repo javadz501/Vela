@@ -8224,6 +8224,7 @@ class MapViewModel @Inject constructor(
             return
         }
         val firstEver = VelaPiper.installedVoiceIds(appContext).isEmpty()
+        val shouldActivate = firstEver || VelaPiper.selectedVoicePref(appContext) == id
         voiceCancel.set(false)
         _state.update { it.copy(voiceDownloadingId = id, voiceDownloadPct = 0f, voiceInstalling = false) }
         downloadLaunch(v.displayName) {
@@ -8242,7 +8243,7 @@ class MapViewModel @Inject constructor(
                 )
             }
             if (ok && VelaPiper.isVoiceReady(appContext, id)) {
-                if (firstEver) selectVoice(id, audition = false) else flashStatus(appContext.getString(R.string.mapvm_voice_downloaded, v.displayName))
+                if (shouldActivate) selectVoice(id, audition = false) else flashStatus(appContext.getString(R.string.mapvm_voice_downloaded, v.displayName))
             } else if (!voiceCancel.get()) { // a user cancel is not a failure - stay quiet
                 showStatus(appContext.getString(R.string.mapvm_voice_download_failed, v.displayName))
             }
