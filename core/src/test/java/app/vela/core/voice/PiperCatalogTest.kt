@@ -49,7 +49,7 @@ class PiperCatalogTest {
         val persian = PiperCatalog.defaultFor("fa")
         assertEquals("en", english.langCode)
         assertTrue(english.recommended)
-        assertEquals("fa_IR-ganji_adabi-medium", persian.id)
+        assertEquals("fa_IR-amir-medium", persian.id)
         assertEquals("fa", persian.langCode)
         assertTrue(persian.recommended)
     }

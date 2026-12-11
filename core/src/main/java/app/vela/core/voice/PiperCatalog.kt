@@ -84,7 +84,7 @@ object PiperCatalog {
         PiperVoice("en_GB-northern_english_male-medium", "Northern Male", VoiceGender.MALE, VoiceQuality.MEDIUM, 67, 1, "Northern-English UK male, down-to-earth"),
         PiperVoice("en_GB-alan-medium", "Alan", VoiceGender.MALE, VoiceQuality.MEDIUM, 67, 1, "Steady UK male, classic British navigation tone"),
         PiperVoice("en_GB-vctk-medium", "VCTK", VoiceGender.MULTI, VoiceQuality.MEDIUM, 80, 109, "109-voice UK pack, a huge range of accents"),
-        // ── Persian (Iran) ── (CC0 Piper voice selected by the upstream project)
+        // ── Persian (Iran) ── (MIT-licensed Piper voice)
         PiperVoice("fa_IR-amir-medium", "Amir", VoiceGender.MALE, VoiceQuality.MEDIUM, 67, 1, "صدای فارسی مردانه", recommended = true),
     )
 
