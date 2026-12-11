@@ -105,7 +105,7 @@ class RoadFeaturesTsvTest(unittest.TestCase):
             subprocess.run([sys.executable, "-I", script, out], input=f.read(),
                            text=True, check=True, capture_output=True)
         with gzip.open(out, "rt", encoding="utf-8") as f:
-            rows = [line.rstrip("\\n").split("\\t") for line in f]
+            rows = [line.rstrip("\n").split("\t") for line in f]
         self.assertEqual(1, len(rows))
         self.assertEqual("H", rows[0][2])
         self.assertAlmostEqual(LAT, float(rows[0][0]), places=6)
