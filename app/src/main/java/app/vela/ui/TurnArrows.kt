@@ -24,7 +24,18 @@ object TurnArrows {
     private var step = -1
 
     fun init(context: Context) {
-        on.value = prefs(context).getBoolean(KEY, true)
+        val settings = prefs(context)
+        // Restore route-direction arrows once after the navigation-arrow regression report.
+        // Preserve the user's choice on every subsequent launch.
+        if (!settings.getBoolean(RESTORE_DEFAULT_ONCE, false)) {
+            settings.edit()
+                .putBoolean(KEY, true)
+                .putBoolean(RESTORE_DEFAULT_ONCE, true)
+                .apply()
+            on.value = true
+        } else {
+            on.value = settings.getBoolean(KEY, true)
+        }
     }
 
     fun set(context: Context, value: Boolean) {
@@ -42,4 +53,5 @@ object TurnArrows {
 
     private fun prefs(c: Context) = c.getSharedPreferences("vela_settings", Context.MODE_PRIVATE)
     private const val KEY = "turn_arrows_on"
+    private const val RESTORE_DEFAULT_ONCE = "turn_arrows_restore_default_once"
 }
