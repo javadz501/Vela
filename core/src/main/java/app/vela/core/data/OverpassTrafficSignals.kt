@@ -115,7 +115,7 @@ object OverpassTrafficSignals {
         val pts = sampleForCorridor(polyline, maxPts)
         val coords = pts.joinToString(",") { String.format(java.util.Locale.US, "%.5f,%.5f", it.lat, it.lng) }
         val around = "(around:$radiusM,$coords)"
-        val query = "[out:json][timeout:25];(${controlSelectors(around)});out $limit;"
+        val query = "[out:json][timeout:25];(${controlSelectors(around)});out center $limit;"
         return OverpassEndpoints.run(http, query) { body ->
             json.decodeFromStream<SignalsResp>(body.byteStream()).elements.mapNotNull { n ->
                 val lat = n.lat ?: return@mapNotNull null
